@@ -89,3 +89,8 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Dashboard defaults to local analysis per request. Added import notices, paste limits, source metadata binding, native import dialog and stale request guards. Removed simulated account and private workspace indicators.
 - Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 84 tests with two dependency warnings. Frontend `npm.cmd test` passed 17 tests, including React static rendering. `npm.cmd run build` passed (1,576 modules).
 - A temporary synthetic integration check stalled when piped and initially failed on working directory and sandboxed bundling. With the steps separated, the five briefing sections rendered successfully. Removed the temporary script. Interactive browser, live YouTube and live Gemini remain unverified.
+
+## 22 December 2026 — Product and policy handover
+
+- Updated README, product specification and architecture. Added docs/SPRINT_HANDOVER.md covering competitors, data retention and permissions, the MVP, future memory and discovery work, manual checks and remaining release risks.
+- Reviewed the documentation diff and verified the pre-existing untracked strategy draft still has its initial SHA-256 hash. No live processing, persistence or approval is claimed.

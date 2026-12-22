@@ -1,6 +1,6 @@
 # CommentIQ
 
-**Turn audience conversations into actionable intelligence.**
+**Find useful feedback, check the evidence and decide what to do next.**
 
 CommentIQ analyses social-media comments to help creators understand audience sentiment, find questions and content opportunities, preserve constructive criticism, and identify toxic or spam content for human review.
 
@@ -10,15 +10,19 @@ This repository is the new work being built for ForgeHacks December 2026. The pr
 
 ## What works in this MVP
 
+The dashboard starts with local English rules and a protected, single-batch briefing. Choose **Prepare briefing** to try the synthetic sample. Open **Review evidence** on a finding, reveal an original if useful, and record a decision. **My follow-up** lists those decisions. To mark work addressed, enter what you did and confirm. This records your action only. The audience outcome remains unknown.
+
+The briefing groups specific wording and category cues. Counts are comments in the submitted sample. One comment can support multiple findings. A heading such as “Other content requests” is a list, not a claim that everyone asked for the same thing. No history is saved. A reload, replacement import or successful reanalysis clears decisions. Draft edits disappear when their view closes.
+
 - React dashboard with audience metrics, insights, content opportunities, comment explorer, and review queue.
 - Comment analysis API using Google’s current Gemini Interactions API with structured JSON output.
-- Explicit local demo heuristic mode when no Gemini key is configured (labelled as demo mode, not represented as AI).
+- Local rules by default in the dashboard. Opt into Gemini for a single analysis if configured.
 - YouTube public comment import using the YouTube Data API v3.
 - Pasted comment import for quick testing.
 - Comment-reading controls for positive-first, summary-only, negative-first, or all-original views.
 - Toxicity handling that distinguishes harmful attacks from negative or constructive criticism.
 - Extraction of useful feedback from abusive comments, with a respectful rewrite suggestion.
-- Suggested replies and actionable content ideas.
+- Editable reply drafts for supported comments and manual audience updates on addressed findings. Copying does not publish.
 
 ## Product principles
 
@@ -85,6 +89,10 @@ Google AI Studio offers a free tier for eligible models, but the available model
 
 ### Analysis input contract
 
+For direct API clients, send `local_only: true` to prevent Gemini use even if a key is configured. The API default remains provider selection by configuration. Gemini receives IDs and text, with a 30-second SDK request timeout and interaction storage disabled. This does not override Google's own processing terms. The dashboard uses the new `findings` array with exact evidence IDs. Legacy insights and content ideas remain available in the API.
+
+YouTube imports accept at most 100 top-level comments. Inspect the returned `video_id` and `warnings` for source, truncation, skipped entries or partial failures. See [sprint scope and policy gates](docs/SPRINT_HANDOVER.md) before using externally sourced material.
+
 `POST /api/analyze` accepts 1–100 comments with 1–5000 characters of nonblank text each. IDs are case-sensitive strings up to 256 characters. Surrounding whitespace is trimmed. Supplied IDs must be unique and printable with no internal whitespace. Omitted or blank IDs receive deterministic numeric strings scoped to the ordered batch. Supply stable IDs to correlate separate batches.
 
 Invalid batches return HTTP 422 with a message in `detail`. Successful responses preserve input order and original text, including repeated comments.
@@ -112,6 +120,8 @@ pytest -q
 ```
 
 ## Current limitations / next steps
+
+- Provider calls were tested with mocks. Verify model access, permissions and processing policies before using real sources. Use synthetic material for the demo.
 
 - YouTube import currently fetches public top-level comments; it does not fetch replies or private/held-for-review comments.
 - TikTok and Instagram integrations are not included in this hackathon MVP.

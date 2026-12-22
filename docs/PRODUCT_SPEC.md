@@ -6,7 +6,7 @@ Creators receive a mix of praise, genuine questions, useful criticism, spam, and
 
 ## What CommentIQ does
 
-CommentIQ analyses comments across separate dimensions, helps creators spot repeated questions and content requests, and separates comments that may need moderation review. It tries to preserve useful feedback even when the original wording is hostile.
+CommentIQ provides an English-language briefing for one submitted batch. Creators can inspect specific observations, review potentially harmful interactions and record a next step. Repeated demand across uploads and historical outcomes are outside the current release.
 
 ## Intended users
 
@@ -19,9 +19,18 @@ Adult professional content creators, YouTubers, channel managers, and small publ
 3. Run analysis and see whether the result came from a real AI provider or the clearly labelled local demo mode.
 4. Choose whether to read positive comments first, see summaries only, focus on negative comments, or view all original comments.
 5. Open any flagged comment to see the original text, category, safety reason, uncertainty, and any extracted useful feedback.
-6. Review recurring questions and content opportunities grounded in comments actually loaded.
+6. Review questions and content requests grounded in this sample. The current import excludes replies, so answer status is unknown.
 7. Edit/copy a suggested reply. The MVP never publishes it automatically.
 8. Creator decides what, if anything, to do on the original platform.
+
+## Evidence and follow-up acceptance criteria
+
+- Start in summaries-only mode with local processing selected. Navigation returns to protected reading. Use explicit reveal controls for evidence. Preserve all originals through the all-comments view in the unfiltered briefing.
+- Show the source, scope, processing mode and unresolved count. Every finding must reference distinct IDs in the current batch. Do not infer viewer counts or long-term demand. Unknown items can support a manual-review queue only.
+- Rank potential serious harm above high-volume praise. Show conflicting audio reports separately. A caption issue can deserve attention even if reported once.
+- Distinguish the observed words, a tentative interpretation, suggested action, creator decision and audience outcome. A recorded action does not establish successful resolution.
+- Support investigating, clarification, planning, work in progress, addressed and not pursuing. No selection creates a commitment without a creator action. Addressed requires a note. Decisions can be revised or cleared.
+- The session prototype clears decisions on reload, replacement import and successful reanalysis. No background tracking, automatic replies or source moderation.
 
 ## Separate classification dimensions
 
