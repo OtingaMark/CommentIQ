@@ -26,6 +26,10 @@ Adult professional content creators, YouTubers, channel managers, and small publ
 ## Evidence and follow-up acceptance criteria
 
 - Start in summaries-only mode with local processing selected. Navigation returns to protected reading. Use explicit reveal controls for evidence. Preserve all originals through the all-comments view in the unfiltered briefing.
+- Unresolved, flagged and medium/high toxicity originals require individual reveal even in All comments. Unknown meaning does not imply danger. Changing section, search, mode or dataset conceals them again.
+- Search checks finding labels, classifications, uncertainty reasons and readable unprotected wording. Matching one row keeps the entire finding available. Counts use unique evidence and show batch and section scope separately. Questions includes requests. Improvements can overlap requests. Community care includes ambiguous comments, possible harm and promotion. My follow-up shows decisions. Changing section clears search.
+- Gemini requires explicit one-request consent. Local processing remains the default after a failure. Never substitute a different provider. Validate original text and IDs before attaching evidence or metadata.
+- Decisions belong to this page and batch only. Refresh, replacement or successful reanalysis clears them. Addressed requires a new explanation with at least two words and eight characters. This minimum cannot establish that the action occurred. Closing a draft loses edits. There is no publishing action.
 - Show the source, scope, processing mode and unresolved count. Every finding must reference distinct IDs in the current batch. Do not infer viewer counts or long-term demand. Unknown items can support a manual-review queue only.
 - Rank potential serious harm above high-volume praise. Show conflicting audio reports separately. A caption issue can deserve attention even if reported once.
 - Distinguish the observed words, a tentative interpretation, suggested action, creator decision and audience outcome. A recorded action does not establish successful resolution.

@@ -89,7 +89,7 @@ Google AI Studio offers a free tier for eligible models, but the available model
 
 ### Analysis input contract
 
-For direct API clients, send `local_only: true` to prevent Gemini use even if a key is configured. The API default remains provider selection by configuration. Gemini receives IDs and text, with a 30-second SDK request timeout and interaction storage disabled. This does not override Google's own processing terms. The dashboard uses the new `findings` array with exact evidence IDs. Legacy insights and content ideas remain available in the API.
+For direct API clients, send `local_only: true` to prevent Gemini use even if a key is configured. Omitting the flag also selects local rules. Only explicit `false` requests Gemini. A missing key returns 503. The dashboard checks `/api/health` for `analysis_contract: 2` before sending comments. Restart older servers if incompatible. Gemini receives IDs and text, with a 30-second SDK request timeout and interaction storage disabled. This does not override Google's own processing terms. The dashboard uses the new `findings` array with exact evidence IDs. Legacy insights and content ideas remain available in the API.
 
 YouTube imports accept at most 100 top-level comments. Inspect the returned `video_id` and `warnings` for source, truncation, skipped entries or partial failures. See [sprint scope and policy gates](docs/SPRINT_HANDOVER.md) before using externally sourced material.
 
@@ -99,7 +99,7 @@ Invalid batches return HTTP 422 with a message in `detail`. Successful responses
 
 ### Analysis results for English comments
 
-This release supports English only. Use English comments, including informal wording and common abbreviations. The local checks look for English cues, mixed-language markers and ambiguous expressions. Gemini is also asked to abstain on uncertain language or meaning. There is no translation service. With Gemini configured, the submitted batch goes to Google before local response checks.
+This release supports English only. Use English comments, including informal wording and common abbreviations. The local checks look for English cues, mixed-language markers and ambiguous expressions. Gemini is also asked to abstain on uncertain language or meaning. There is no translation service. With Gemini explicitly selected and configured, the submitted batch goes to Google before local response checks.
 
 These checks are approximate. They can miss mixed-language text or decline valid English, especially short comments, names with accents, dialect, specialised vocabulary and unusual spellings. Swahili, Sheng and other languages are outside this release. Review the original when a result is unresolved. Clear emoji reactions can suggest tone only. Ambiguous reactions need context.
 
@@ -110,6 +110,12 @@ Check each analysis row's `status` before reading its labels. A `classified` row
 `submitted_count` is the number of rows. `total_comments` counts classified rows only, so adding `unresolved_count` gives the submitted count. `filtered_count` includes only classified rows with a review flag. Community care also lists unresolved comments separately from flagged suggestions. Protected reading modes show unresolved explanations without displaying their originals.
 
 Check `warnings` for reconciliation issues including malformed or unexpected IDs. Gemini batch insights and ideas are withheld when the response is unreliable. An entirely unresolved batch can return HTTP 200 when the comments require interpretation. An unusable provider response without a valid assessment or abstention returns a retryable HTTP 502. Live Gemini behaviour remains unverified.
+
+### Reliability checks
+
+From `frontend`, run `npm ci`, `npm test`, `npm run build` and `npm run test:e2e`. Playwright expects installed Chrome and a populated `backend/.venv`. Reserve loopback ports 5179 and 8765. The test-only Vite fixture mounts the workspace separately from the access screen. Tests disable provider keys, mock Gemini failure and use real local rules. Failure traces are local and may contain synthetic text.
+
+POST JSON only, up to 2,400,000 bytes, 100 comments of 1–5000 characters and 120 POST starts per process per rolling minute. Unknown input fields are rejected. Keep this unauthenticated demo private. Public hosting requires authentication, access controls, TLS, per-user and distributed quotas, proxy body and time limits and redacted logs. See [sprint results and risks](docs/SPRINT_HANDOVER.md).
 
 ### Backend tests
 

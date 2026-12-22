@@ -1,5 +1,17 @@
 # CommentIQ sprint handover
 
+## Reliability review · 22 December 2026 · baseline 757f518
+
+The API previously chose a configured provider when consent was omitted and returned demo results for a missing key. The React state reset alone did not overwrite the current selection. The browser now snapshots consent, checks backend compatibility and validates provider identity. Evidence warnings, consistent searches, individual reveal controls and fresh completion notes protect the creator workflow. See the product spec for filter and session rules.
+
+Chrome ran 12 passing Playwright cases using the real workspace and local API at 1366×850 and 375×812. A verified local sample analysis, B keyboard evidence reveal and reset, C ambiguous paste, D decisions and clipboard fallback without publication, E mocked Gemini failure and F search with section reset. G covered both viewports. Access screen rendering was checked separately. Physical devices, other engines, live Gemini and live YouTube remain unverified. Backend 96 passed, frontend 20 passed, production build succeeded.
+
+The residual request prototype groups exact token sequences after removing common English request phrases. Named authentication and PostgreSQL buckets remain broad. In backend/tests/test_topics.py the prior catch-all linked five correct and five incorrect pairs, missing zero. The candidate linked three correct and zero incorrect pairs, missing a paraphrase and a misspelling. Two of the 12 pairs were ineligible in both approaches. These synthetic annotations need independent human review. No general semantic accuracy claim follows.
+
+Keep deployment private. The rolling budget is shared by all clients in one process and resets on restart. There is no authentication or cross-worker quota. Add gateway limits, access controls, TLS, log redaction and dependency review before shared deployment. The experimental SDK retry override needs review after upgrades. Frontend npm audit reported no known vulnerabilities. Python dependency compatibility passed without a vulnerability scan.
+
+## Previous sprint
+
 22 December 2026 · Starting revision 520e80c · Adult professional creators and channel managers · English comments only
 
 ## What to try locally
