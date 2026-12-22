@@ -76,3 +76,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Added a synthetic corpus shared by local and mocked Gemini tests. The first run caught a conflicting emoji cue and a stale identity-test count. Corrected both and added coverage for negation, contradictory provider suggestions and all-unresolved searches.
 - Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 61 tests with two dependency deprecation warnings. Frontend `npm.cmd test` passed 9 tests. `npm.cmd run build` passed. A mocked FastAPI response rendered through React in all four modes with the unsupported original hidden in protected views.
 - English detection and wording checks are heuristic. No translation, live Gemini evaluation or interactive browser session was used.
+
+## 22 December 2026 — Provider safeguards
+
+- Started on main at 520e80c. Preserved the existing untracked strategy draft. Bounded imports to 100 comments and five pages, returned source IDs and warnings for incomplete pages, and replaced raw YouTube errors with recovery guidance.
+- Added optional local_only analysis, a 30-second Gemini request timeout and store=false. Model input contains IDs and text only. No change to external account retention policies is implied.
+- Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 79 tests with two dependency warnings. Both providers mocked.

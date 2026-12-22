@@ -1,5 +1,6 @@
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator
+from .config import MAX_COMMENTS_PER_REQUEST
 
 Category = Literal[
     "praise", "constructive_criticism", "question", "content_request",
@@ -18,7 +19,8 @@ class CommentInput(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    comments: list[CommentInput] = Field(min_length=1, max_length=100)
+    comments: list[CommentInput] = Field(min_length=1, max_length=MAX_COMMENTS_PER_REQUEST)
+    local_only: bool = Field(default=False, strict=True)
 
     @field_validator("comments")
     @classmethod
@@ -98,4 +100,4 @@ class AnalyzeResponse(BaseModel):
 
 class YouTubeImportRequest(BaseModel):
     video_url: str = Field(min_length=8, max_length=500)
-    max_comments: int = Field(default=100, ge=1, le=500)
+    max_comments: int = Field(default=MAX_COMMENTS_PER_REQUEST, ge=1, le=MAX_COMMENTS_PER_REQUEST)

@@ -1,7 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
-from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
 from .config import FRONTEND_ORIGIN
 from .schemas import AnalyzeRequest, AnalyzeResponse, YouTubeImportRequest
@@ -19,8 +18,8 @@ app.add_middleware(
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, exc):
-    if request.scope["endpoint"] is not analyze:
-        return await request_validation_exception_handler(request, exc)
+    if request.scope["endpoint"] is youtube_import:
+        return JSONResponse(status_code=422, content={"detail": "Supply a video URL or ID and request 1–100 comments."})
     # FastAPI's default validation details can include the entire submitted batch.
     error = exc.errors()[0]
     detail = "Submit 1–100 comments with 1–5000 characters each. Use text IDs or omit them."
@@ -44,7 +43,4 @@ def analyze(payload: AnalyzeRequest):
 
 @app.post("/api/youtube/import")
 def youtube_import(payload: YouTubeImportRequest):
-    comments = fetch_comments(payload.video_url, payload.max_comments)
-    if not comments:
-        raise HTTPException(status_code=404, detail="No public comments were found for that video.")
-    return {"video_comments": [item.model_dump() for item in comments], "count": len(comments)}
+    return fetch_comments(payload.video_url, payload.max_comments)

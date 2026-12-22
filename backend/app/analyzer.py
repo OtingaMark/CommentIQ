@@ -72,7 +72,7 @@ def _demo_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
 
 
 def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
-    if not GEMINI_API_KEY:
+    if request.local_only or not GEMINI_API_KEY:
         return _demo_analyze(request)
 
     try:
@@ -80,19 +80,29 @@ def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
     except ImportError as exc:
         raise RuntimeError("Gemini SDK is missing. Install backend/requirements.txt to enable AI analysis.") from exc
     client = genai.Client(api_key=GEMINI_API_KEY)
-    payload = [{"id": c.id, "text": c.text, "author": c.author, "likes": c.like_count} for c in request.comments]
+    payload = [{"id": c.id, "text": c.text} for c in request.comments]
     prompt = "Analyze the following JSON array of social-media comments. Return one result per supplied ID, plus grounded insights and content ideas:\n" + json.dumps(payload, ensure_ascii=False)
-    interaction = client.interactions.create(
-        model=GEMINI_MODEL,
-        system_instruction=SYSTEM_INSTRUCTIONS,
-        input=prompt,
-        response_format={
-            "type": "text",
-            "mime_type": "application/json",
-            "schema": GeminiAnalysisOutput.model_json_schema(),
-        },
-        generation_config={"temperature": 0.2},
-    )
+    try:
+        interaction = client.interactions.create(
+            model=GEMINI_MODEL, timeout=30, store=False,
+            system_instruction=SYSTEM_INSTRUCTIONS,
+            input=prompt,
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": GeminiAnalysisOutput.model_json_schema(),
+            },
+            generation_config={"temperature": 0.2},
+        )
+    except Exception as exc:
+        code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        if code == 429:
+            raise HTTPException(429, "Gemini request limit reached. Try later or select local rules.") from None
+        if code in (401, 403):
+            raise HTTPException(403, "Gemini denied access. Check API permissions or select local rules.") from None
+        if isinstance(exc, TimeoutError) or type(exc).__name__ in {"APITimeoutError", "ReadTimeout"}:
+            raise HTTPException(504, "Gemini timed out. Retry or select local rules.") from None
+        raise HTTPException(502, "Gemini is unavailable. Retry or select local rules.") from None
     return reconcile(request, interaction.output_text)
 
 

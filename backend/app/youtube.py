@@ -1,72 +1,127 @@
 import re
+from urllib.parse import urlsplit, parse_qs
 import requests
 from fastapi import HTTPException
 from .config import YOUTUBE_API_KEY
 from .schemas import CommentInput
 
-VIDEO_ID_PATTERNS = [
-    r"youtu\.be/([A-Za-z0-9_-]{11})",
-    r"youtube\.com/watch\?.*v=([A-Za-z0-9_-]{11})",
-    r"youtube\.com/shorts/([A-Za-z0-9_-]{11})",
-    r"youtube\.com/embed/([A-Za-z0-9_-]{11})",
-]
+VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+MAX_PAGES = 5
 
 
 def extract_video_id(value: str) -> str:
-    if re.fullmatch(r"[A-Za-z0-9_-]{11}", value.strip()):
-        return value.strip()
-    for pattern in VIDEO_ID_PATTERNS:
-        match = re.search(pattern, value)
-        if match:
-            return match.group(1)
-    raise HTTPException(status_code=400, detail="That doesn't look like a valid YouTube video URL or ID.")
+    value = value.strip()
+    if VIDEO_ID.fullmatch(value):
+        return value
+    try:
+        url = urlsplit(value if "://" in value else "https://" + value)
+        parts = url.path.strip("/").split("/")
+        candidate = ""
+        if url.netloc.lower() in {"youtu.be", "www.youtu.be"} and len(parts) == 1:
+            candidate = parts[0]
+        elif url.netloc.lower() in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
+            if parts == ["watch"]:
+                ids = parse_qs(url.query).get("v", [])
+                if len(ids) == 1:
+                    candidate = ids[0]
+            elif len(parts) == 2 and parts[0] in {"shorts", "embed", "live"}:
+                candidate = parts[1]
+        if url.scheme in {"https", "http"} and VIDEO_ID.fullmatch(candidate):
+            return candidate
+    except ValueError:
+        pass
+    raise HTTPException(400, "Enter a YouTube video URL or an 11-character video ID.")
 
 
-def fetch_comments(video_url: str, max_comments: int) -> list[CommentInput]:
+def _page(params):
+    try:
+        response = requests.get("https://www.googleapis.com/youtube/v3/commentThreads",
+                                params=params, timeout=(4, 12))
+        data = response.json()
+    except requests.Timeout:
+        raise HTTPException(504, "YouTube timed out. Retry the import.") from None
+    except (requests.RequestException, ValueError):
+        raise HTTPException(502, "Could not read YouTube's response. Retry or paste comments.") from None
+    if not isinstance(data, dict):
+        raise HTTPException(502, "Invalid YouTube response. Retry the import.")
+    if response.status_code >= 400:
+        error = data.get("error")
+        errors = error.get("errors") if isinstance(error, dict) else None
+        reasons = [e.get("reason") for e in errors if isinstance(e, dict)] if isinstance(errors, list) else []
+        if "commentsDisabled" in reasons:
+            raise HTTPException(403, "Comments are disabled for this video. Choose another video.")
+        if response.status_code == 429 or any(r in ("quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded") for r in reasons):
+            raise HTTPException(429, "YouTube's request limit was reached. Try later or paste comments.")
+        if response.status_code in (401, 403):
+            raise HTTPException(403, "YouTube denied access. Check video visibility and API permissions.")
+        if response.status_code == 404:
+            raise HTTPException(404, "Video unavailable. Check the link or choose another video.")
+        raise HTTPException(502, "YouTube import failed. Retry or paste comments.")
+    if not isinstance(data.get("items"), list):
+        raise HTTPException(502, "YouTube returned incomplete data. Retry the import.")
+    return data
+
+
+def _comment(item):
+    try:
+        top = item["snippet"]["topLevelComment"]
+        snippet = top["snippet"]
+        comment = CommentInput.model_validate({
+            "id": top["id"], "text": snippet["textDisplay"],
+            "author": snippet.get("authorDisplayName", "Viewer"),
+            "published_at": snippet.get("publishedAt"), "like_count": snippet.get("likeCount", 0),
+        }, strict=True)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    if not comment.text.strip() or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", comment.id):
+        return None
+    return comment
+
+
+def fetch_comments(video_url: str, max_comments: int):
     if not YOUTUBE_API_KEY:
-        raise HTTPException(status_code=503, detail="YouTube import is not configured yet. Add YOUTUBE_API_KEY to backend/.env. You can still paste comments.")
-
+        raise HTTPException(503, "YouTube import is unavailable. Configure the backend key or paste comments.")
     video_id = extract_video_id(video_url)
-    endpoint = "https://www.googleapis.com/youtube/v3/commentThreads"
-    comments: list[CommentInput] = []
-    page_token = None
-
-    while len(comments) < max_comments:
-        params = {
-            "part": "snippet",
-            "videoId": video_id,
-            "maxResults": min(100, max_comments - len(comments)),
-            "textFormat": "plainText",
-            "key": YOUTUBE_API_KEY,
-        }
-        if page_token:
-            params["pageToken"] = page_token
+    comments = {}
+    tokens = set()
+    warnings = []
+    skipped = 0
+    params = dict(part="snippet", videoId=video_id, textFormat="plainText", key=YOUTUBE_API_KEY)
+    for _ in range(MAX_PAGES):
+        params["maxResults"] = min(100, max_comments - len(comments))
         try:
-            response = requests.get(endpoint, params=params, timeout=20)
-            data = response.json()
-        except requests.RequestException as exc:
-            raise HTTPException(status_code=502, detail=f"YouTube request failed: {exc}") from exc
-
-        if response.status_code >= 400:
-            reason = data.get("error", {}).get("message", "YouTube API request failed")
-            raise HTTPException(status_code=502, detail=reason)
-
-        for item in data.get("items", []):
-            snippet = item.get("snippet", {}).get("topLevelComment", {}).get("snippet", {})
-            text = snippet.get("textDisplay", "").strip()
-            if not text:
-                continue
-            comments.append(CommentInput(
-                id=item.get("id", ""),
-                text=text,
-                author=snippet.get("authorDisplayName", "Viewer"),
-                published_at=snippet.get("publishedAt"),
-                like_count=snippet.get("likeCount", 0),
-            ))
-            if len(comments) >= max_comments:
-                break
-        page_token = data.get("nextPageToken")
-        if not page_token:
+            page = _page(params)
+        except HTTPException as error:
+            if not comments:
+                raise
+            warnings.append("Partial import. " + error.detail)
             break
-
-    return comments
+        for item in page["items"]:
+            comment = _comment(item)
+            if not comment or comment.id in comments:
+                skipped += 1
+                continue
+            comments[comment.id] = comment
+            if len(comments) == max_comments:
+                break
+        token = page.get("nextPageToken")
+        if not token:
+            break
+        if len(comments) == max_comments:
+            warnings.append("Import limit reached. More comments may exist.")
+            break
+        if not isinstance(token, str) or token in tokens:
+            warnings.append("Partial import. YouTube returned an invalid page reference.")
+            break
+        tokens.add(token)
+        params["pageToken"] = token
+    else:
+        warnings.append("Partial import. Page limit reached.")
+    if skipped:
+        warnings.append(f"Skipped duplicate or invalid entries: {skipped}.")
+    if not comments:
+        if warnings:
+            raise HTTPException(502, "No usable comments returned. Retry or paste comments.")
+        raise HTTPException(404, "No public comments found. Choose another video.")
+    return {"video_comments": list(comments.values()), "count": len(comments),
+            "video_id": video_id, "warnings": warnings}
