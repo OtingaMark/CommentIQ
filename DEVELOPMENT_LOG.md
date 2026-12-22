@@ -82,3 +82,10 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Started on main at 520e80c. Preserved the existing untracked strategy draft. Bounded imports to 100 comments and five pages, returned source IDs and warnings for incomplete pages, and replaced raw YouTube errors with recovery guidance.
 - Added optional local_only analysis, a 30-second Gemini request timeout and store=false. Model input contains IDs and text only. No change to external account retention policies is implied.
 - Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 79 tests with two dependency warnings. Both providers mocked.
+
+## 22 December 2026 — Evidence-based briefing and session follow-up
+
+- Built priority-ordered findings from reconciled comment IDs, including opposing audio reports, caption concerns, questions, requests and unresolved material. Added protected review, evidence-specific filters, a session decision record and editable copy-only drafts. Reanalysis clears decisions after confirmation. No historical tracking or posting.
+- Dashboard defaults to local analysis per request. Added import notices, paste limits, source metadata binding, native import dialog and stale request guards. Removed simulated account and private workspace indicators.
+- Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 84 tests with two dependency warnings. Frontend `npm.cmd test` passed 17 tests, including React static rendering. `npm.cmd run build` passed (1,576 modules).
+- A temporary synthetic integration check stalled when piped and initially failed on working directory and sandboxed bundling. With the steps separated, the five briefing sections rendered successfully. Removed the temporary script. Interactive browser, live YouTube and live Gemini remain unverified.

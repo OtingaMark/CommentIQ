@@ -20,6 +20,7 @@ great love loved luv amazing helpful helpfull awesome thanks thank thx ty good b
 nice excellent perfect cool wow lol lmao idk tbh ngl fr omg bro bruh video tutorial
 explanation audio sound too quiet loud confusing unclear improve terrible bad wrong
 slow not useless suck idiot stupid hate yourself kill kys spam subscribe giveaway money
+dm me guaranteed returns now request authentication login database indexes follow
 comment first second same text last third thnx thanx gr8 amazin tutorials sup full
 question hi hello yes no okay ok music captions pacing pace website channel listen
 editing teach learning useful understand didnt didn't awful sucks lesson
@@ -39,13 +40,13 @@ REQUEST = re.compile(r"\b(?:please|pls|plz|can you|could you|would you) (?:do|ma
 
 # Keep each rewrite tied to a specific observation.
 POINTS = [
-    (r"\b(audio|sound|volume|mic)\b.{0,24}\b(too quiet|low|too soft)\b",
+    ("quiet", r"\b(audio|sound|volume|mic)\b.{0,24}\b(too quiet|low|too soft)\b",
      "The audio is hard to hear.", "Could you raise the volume?"),
-    (r"\b(audio|sound|volume|music)\b.{0,24}\btoo loud\b",
+    ("loud", r"\b(audio|sound|volume|music)\b.{0,24}\btoo loud\b",
      "The volume is too high.", "Could you lower the volume?"),
-    (r"\btoo slow\b", "The pace feels slow.", "Could you speed up the pacing?"),
-    (r"\b(confusing|unclear)\b", "The explanation is unclear.", "Could you clarify the explanation?"),
-    (r"\b(skip(s|ped|ping)?|missed)\b.{0,40}\b(part|step|steps)\b",
+    ("pace", r"\btoo slow\b", "The pace feels slow.", "Could you speed up the pacing?"),
+    ("clarity", r"\b(confusing|unclear)\b", "The explanation is unclear.", "Could you clarify the explanation?"),
+    ("missing", r"\b(skip(s|ped|ping)?|missed)\b.{0,40}\b(part|step|steps)\b",
      "A step appears to be missing.", "Could you include the missing step?"),
 ]
 
@@ -67,6 +68,8 @@ def scope_reason(text):
         return LANGUAGE
     if re.search(r"\b(don't|dont|never|stop|not|avoid) (?:say |saying |call me |telling people to )?(?:you suck|hate you|kill yourself|kys|shut up|subscribe to my|make money fast)\b", phrase):
         return CONTEXT
+    if re.search(r"\b(not|never|isn't|wasn't) (too loud|too slow|low|unclear)\b", phrase):
+        return CONTEXT
     if "🙄" in text and not (ATTACK.search(phrase) or THREAT.search(phrase) or points(phrase)[0]):
         return CONTEXT
     if re.match(r"^(who even|why bother|are you kidding|how is this|really|is this a joke)\b", phrase) and "?" in text:
@@ -83,8 +86,19 @@ def unresolved(comment, reason):
     return UnresolvedComment(id=comment.id, original_text=comment.text, explanation=reason)
 
 
+def caption_issue(text):
+    return bool(re.search(r"\b(captions?|subtitles?)\b", text)
+                and re.search(r"\b(missing|add|need|no|wrong|unreadable)\b", text)
+                and not re.search(r"\b(no (problem|issue)|not missing|don't need)\b", text))
+
+
+def matched_points(text):
+    return {key: (point, rewrite) for key, pattern, point, rewrite in POINTS
+            if re.search(pattern, text)}
+
+
 def points(text):
-    matches = [(point, rewrite) for pattern, point, rewrite in POINTS if re.search(pattern, text)]
+    matches = matched_points(text).values()
     return tuple(" ".join(pair) for pair in zip(*matches)) if matches else (None, None)
 
 
@@ -114,6 +128,9 @@ def demo_comment(comment):
         if SARCASM.search(words):
             explanation = "The opening may be sarcastic. " + explanation
             confidence = 0.4
+    elif caption_issue(words):
+        category, sentiment = "constructive_criticism", "neutral"
+        explanation = "The comment raises a possible caption access issue."
     elif REQUEST.search(words):
         category, sentiment = "content_request", "neutral"
         explanation = "The comment asks for more content."

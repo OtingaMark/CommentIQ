@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from .config import FRONTEND_ORIGIN
 from .schemas import AnalyzeRequest, AnalyzeResponse, YouTubeImportRequest
 from .analyzer import analyze_comments
+from .briefing import build_findings
 from .youtube import fetch_comments
 
 app = FastAPI(title="CommentIQ API", version="0.1.0", description="AI audience intelligence and creator-side community care.")
@@ -35,7 +36,9 @@ def health():
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze(payload: AnalyzeRequest):
     try:
-        return analyze_comments(payload)
+        result = analyze_comments(payload)
+        result.findings = build_findings(result.analyses)
+        return result
     except HTTPException:
         raise
     except Exception as exc:

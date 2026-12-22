@@ -39,7 +39,13 @@ export function analysisCounts(rows) {
 }
 
 export function getCommentPresentation(rows, mode, filter = 'all', query = '') {
-  const view = readingMode(rows.filter(row => row.status !== 'unresolved'), mode);
+  function matchesFilter(item) {
+    if (filter === 'filtered') return item.should_filter || item.status === 'unresolved';
+    if (filter === 'feedback') return ['content_request', 'constructive_criticism'].includes(item.category) || item.useful_feedback;
+    if (filter === 'questions') return ['question', 'content_request'].includes(item.category);
+    return true;
+  }
+  const view = readingMode(rows.filter(row => row.status !== 'unresolved' && matchesFilter(row)), mode);
   const showReview = mode === 'all' && ['all', 'filtered'].includes(filter);
   const originals = mode === 'all' ? rows : view.comments;
   const comments = originals.filter(item => {
@@ -47,10 +53,7 @@ export function getCommentPresentation(rows, mode, filter = 'all', query = '') {
     if (unresolved && !showReview) return false;
     const labels = unresolved ? 'unresolved ' + item.explanation : item.category + ' ' + item.sentiment;
     if (!(item.original_text + ' ' + labels).toLowerCase().includes(query.toLowerCase())) return false;
-    if (filter === 'filtered') return unresolved || item.should_filter;
-    if (filter === 'feedback') return item.category === 'constructive_criticism' || item.useful_feedback;
-    if (filter === 'questions') return item.category === 'question';
-    return true;
+    return matchesFilter(item);
   });
   const pending = showReview ? [] : rows.flatMap((item, index) =>
     item.status === 'unresolved' ? [{ position: index + 1, explanation: item.explanation }] : []);

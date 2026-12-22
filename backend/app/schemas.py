@@ -84,6 +84,15 @@ class UnresolvedComment(BaseModel):
     suggested_reply: None = None
 
 
+class Finding(BaseModel):
+    key: str
+    label: str
+    suggestion: str
+    priority: int
+    evidence_ids: list[str]
+    contrast: str | None = None
+
+
 class AnalyzeResponse(BaseModel):
     provider: Literal["gemini", "demo_rules"]
     model: str
@@ -92,6 +101,7 @@ class AnalyzeResponse(BaseModel):
     submitted_count: int
     unresolved_count: int = 0
     warnings: list[str] = Field(default_factory=list)
+    findings: list[Finding] = Field(default_factory=list)
     analyses: list[CommentAnalysis | UnresolvedComment]
     insights: list[str]
     content_ideas: list[str]
