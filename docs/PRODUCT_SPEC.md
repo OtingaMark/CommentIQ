@@ -1,0 +1,61 @@
+# CommentIQ — product specification
+
+## The problem
+
+Creators receive a mix of praise, genuine questions, useful criticism, spam, and personal attacks. Reading everything manually takes time. Basic positive/negative sentiment tools flatten the conversation and can cause legitimate criticism to be mistaken for abuse.
+
+## What CommentIQ does
+
+CommentIQ analyses comments across separate dimensions, helps creators spot repeated questions and content requests, and separates comments that may need moderation review. It tries to preserve useful feedback even when the original wording is hostile.
+
+## Intended users
+
+Adult professional content creators, YouTubers, channel managers, and small publishing teams. The first integration is YouTube public comments. Other platforms are future work, not MVP claims.
+
+## Core workflow
+
+1. Choose a YouTube video or paste a small set of comments.
+2. See the source and number of comments being imported.
+3. Run analysis and see whether the result came from a real AI provider or the clearly labelled local demo mode.
+4. Review a comment list with search and filters.
+5. Open any flagged comment to see the original text, category, safety reason, uncertainty, and any extracted useful feedback.
+6. Review recurring questions and content opportunities grounded in comments actually loaded.
+7. Edit/copy a suggested reply. The MVP never publishes it automatically.
+8. Creator decides what, if anything, to do on the original platform.
+
+## Separate classification dimensions
+
+- **Sentiment:** positive, neutral, negative, mixed, or uncertain.
+- **Intent:** praise, question, constructive criticism, content request, discussion, spam, or other.
+- **Safety signals:** targeted harassment, threats, identity-based abuse, sexual harassment, profanity, spam, none, or uncertain.
+
+These are not interchangeable. A negative comment can be helpful. Profanity without a target or abusive intent is not automatically harassment. Some comments require human context.
+
+## Human-review policy
+
+- Keep the original comment visible and preserve context.
+- Explain the reason for each review suggestion.
+- Show uncertainty; avoid false precision.
+- If a comment combines abuse with a useful point, preserve the useful point separately without excusing the abuse.
+- Provide review suggestions only. Never delete, hide, or publish anything automatically.
+- Clearly distinguish a local review state from a moderation action completed on YouTube.
+
+## UX direction
+
+Build a practical creator workspace, not a generic AI showcase. Prioritise comment density, fast filtering, original context, accessible controls, and useful next steps. Avoid generic gradients, glass effects, decorative stats, fake charts, and repetitive card grids. Use plain, precise language.
+
+## MVP acceptance criteria
+
+- Sample data is visibly labelled as synthetic.
+- A user can import public top-level YouTube comments or paste comments.
+- Import errors, disabled comments, quota errors, network failures, and partial results are handled clearly.
+- A user can analyse a bounded set of comments.
+- Sentiment, intent, and toxicity are represented independently.
+- Constructive criticism remains accessible even when negative.
+- Profanity alone does not trigger a strong toxicity flag.
+- Abuse-plus-feedback preserves the useful point.
+- Every model result maps to a submitted comment; missing/duplicate/unknown IDs are handled safely.
+- Insights and content ideas are grounded in the loaded dataset and do not imply unsupported demographic knowledge.
+- Suggested replies are editable/copyable, not auto-published.
+- All external API use and demo-mode behaviour is transparent.
+- Backend tests and frontend production build pass before public demo deployment.

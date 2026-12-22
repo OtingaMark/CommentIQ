@@ -1,0 +1,38 @@
+# ForgeHacks development log
+
+This log records work created during ForgeHacks December 2026. Keep it updated with dated entries as features are built and tested.
+
+## 22 December 2026 — Initial implementation
+
+- Defined CommentIQ as an AI audience-intelligence and creator-side community-care tool.
+- Created a React dashboard for audience metrics, insights, content opportunities, comment exploration and review filtering.
+- Created a FastAPI backend with an analysis endpoint and health check.
+- Added Gemini-powered analysis through the current Interactions API with structured JSON output, plus explicit local demo mode when no API key is configured.
+- Added an 18+ professional-use confirmation screen and free-tier data-handling notice to align with Gemini API terms.
+- Added classification dimensions for sentiment, comment category and toxicity separately.
+- Added a rule to preserve useful criticism inside abusive comments and offer a respectful rewrite.
+- Added a creator-side moderation review flag; no comments are automatically deleted.
+- Added public YouTube top-level comment import and pasted-comment import.
+- Added backend tests for health, criticism-versus-toxicity handling and YouTube video ID parsing.
+- Backend tests: 3 passed in the available environment.
+- Environment limitation: package installation and frontend dependency installation could not be completed in this isolated build environment because outbound package network access is unavailable. Verify dependency installation and frontend production build on the development machine.
+
+## Next entries
+
+Add a dated entry for each meaningful feature, test, integration, deployment and demo improvement. Do not claim an integration works until it has been tested with real credentials.
+
+## 22 December 2026 — Codex and product-quality guardrails
+
+- Added root and scoped `AGENTS.md` guidance so Codex receives durable product, security, testing, and UI instructions.
+- Added a product specification, UX acceptance checklist, and step-by-step Codex workflow.
+- Verified backend tests using the system Python from `backend/`: `python -m pytest -q` — 3 passed.
+- The checked-in `backend/.venv` does not contain pytest, so the above result used the system Python environment; recreate a clean virtual environment and install `backend/requirements.txt` on the development machine.
+- Frontend production build was attempted with `npm run build` but could not run because dependencies are not installed (`vite: not found`). Run `npm install` and then `npm run build` locally.
+- GitHub repository `OtingaMark/CommentIQ` is public but empty. The connected GitHub integration returned HTTP 403 when attempting to create the first file, so no files or commits have been pushed by this environment. Seed the repository from this project folder using Git on the development machine.
+
+## 22 December 2026 — Starter import verification
+
+- Imported the provided `CommentIQ-Codex-Ready.zip` project into the repository root.
+- Installed backend requirements into the ignored `backend/.venv`; `python -m pytest tests` from `backend/` — 3 passed.
+- Installed frontend dependencies without creating a lockfile; `npm run build` from `frontend/` — passed.
+- No provider credentials or real comment data were used.

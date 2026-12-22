@@ -1,0 +1,129 @@
+import React, { useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Activity, ArrowUpRight, BarChart3, Check, ChevronDown, CircleHelp, Filter, Heart, Lightbulb, MessageCircle, MessageSquareText, Play, RefreshCw, ShieldCheck, Sparkles, Upload, Youtube, AlertTriangle, Search, X } from 'lucide-react';
+import './styles.css';
+
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const samples = [
+  { id: 'demo-1', author: 'Amina K.', text: 'This tutorial finally made database normalization make sense. Thank you!', like_count: 24 },
+  { id: 'demo-2', author: 'Brian M.', text: 'Could you make a follow-up showing how this works with PostgreSQL?', like_count: 13 },
+  { id: 'demo-3', author: 'Viewer 03', text: 'You suck, the audio is too quiet and the explanation is confusing.', like_count: 2 },
+  { id: 'demo-4', author: 'Njeri W.', text: 'The sound is a little low on my phone. Please improve the audio in the next video.', like_count: 8 },
+  { id: 'demo-5', author: 'TechDaily', text: 'DM me for guaranteed 10x crypto returns. WhatsApp me now!', like_count: 0 },
+  { id: 'demo-6', author: 'Kelvin', text: 'Please cover API authentication and rate limiting next!', like_count: 17 },
+  { id: 'demo-7', author: 'Lydia', text: 'I love how you explain difficult topics in simple language.', like_count: 31 },
+  { id: 'demo-8', author: 'Sam', text: 'I disagree with the approach in minute 4. A queue would be more reliable here.', like_count: 5 },
+];
+
+function App() {
+  const [comments, setComments] = useState(samples);
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [source, setSource] = useState('sample');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [paste, setPaste] = useState('');
+  const [showImport, setShowImport] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+
+  const analyses = result?.analyses || [];
+  const counts = useMemo(() => ({
+    total: analyses.length,
+    positive: analyses.filter(x => x.sentiment === 'positive').length,
+    questions: analyses.filter(x => x.category === 'question').length,
+    feedback: analyses.filter(x => x.category === 'constructive_criticism' || x.useful_feedback).length,
+    filtered: analyses.filter(x => x.should_filter).length,
+  }), [analyses]);
+  const visible = analyses.filter(item => {
+    const matches = `${item.original_text} ${item.category} ${item.sentiment}`.toLowerCase().includes(query.toLowerCase());
+    if (filter === 'filtered') return item.should_filter && matches;
+    if (filter === 'feedback') return (item.category === 'constructive_criticism' || item.useful_feedback) && matches;
+    if (filter === 'questions') return item.category === 'question' && matches;
+    if (filter === 'positive') return item.sentiment === 'positive' && matches;
+    return !item.should_filter && matches;
+  });
+
+  async function analyze(items = comments) {
+    setBusy(true); setError(''); setResult(null);
+    try {
+      const response = await fetch(`${API}/api/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comments: items }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Analysis failed.');
+      setResult(data);
+      setFilter('all');
+    } catch (e) { setError(`${e.message}. Check that the backend is running.`); }
+    finally { setBusy(false); }
+  }
+
+  async function importYouTube() {
+    setBusy(true); setError('');
+    try {
+      const response = await fetch(`${API}/api/youtube/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_url: videoUrl, max_comments: 100 }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Could not import comments.');
+      setComments(data.video_comments); setSource('youtube'); setShowImport(false); setResult(null);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  function importPasted() {
+    const lines = paste.split('\n').map(x => x.trim()).filter(Boolean);
+    if (!lines.length) return;
+    const items = lines.map((text, i) => ({ id: `pasted-${i + 1}`, author: `Comment ${i + 1}`, text, like_count: 0 }));
+    setComments(items); setSource('paste'); setShowImport(false); setResult(null);
+  }
+
+  function loadSample() { setComments(samples); setSource('sample'); setResult(null); setError(''); }
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>comment<span className="brand-iq">IQ</span></span></div>
+      <div className="workspace-label">WORKSPACE</div>
+      <button className="nav-item active"><BarChart3 size={17}/> Audience overview</button>
+      <button className="nav-item" onClick={() => setFilter('filtered')}><ShieldCheck size={17}/> Community care <span className="nav-count">{counts.filtered || '—'}</span></button>
+      <button className="nav-item" onClick={() => setFilter('questions')}><MessageCircle size={17}/> Audience questions</button>
+      <button className="nav-item" onClick={() => setFilter('feedback')}><Lightbulb size={17}/> Content opportunities</button>
+      <div className="sidebar-bottom"><div className="avatar">M</div><div><strong>Creator workspace</strong><small>Personal account</small></div><ChevronDown size={15}/></div>
+    </aside>
+
+    <main className="main-content">
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>Audience overview</strong></div><div className="top-actions"><span className="live-dot"></span><span className="top-status">Private workspace</span><button className="icon-button" title="Help"><CircleHelp size={18}/></button></div></header>
+      <div className="page-wrap">
+        <section className="hero-row"><div><div className="eyebrow"><Sparkles size={14}/> AUDIENCE INTELLIGENCE</div><h1>Understand the conversation.</h1><p className="subhead">Turn comments into clearer decisions, healthier communities and better content.</p></div><button className="primary-button" onClick={() => setShowImport(true)}><Upload size={16}/> Import comments</button></section>
+
+        <section className="source-strip"><div className="source-left"><div className="source-icon"><Youtube size={18}/></div><div><strong>{source === 'youtube' ? 'YouTube comments imported' : source === 'paste' ? 'Pasted comments' : 'Sample creator dataset'}</strong><small>{comments.length} comments ready for analysis</small></div></div><div className="source-actions"><button className="text-button" onClick={loadSample}><RefreshCw size={14}/> Load sample</button><button className="analyze-button" onClick={() => analyze()} disabled={busy || !comments.length}>{busy ? <><span className="spinner"/> Analysing</> : <><Sparkles size={15}/> Analyse comments</>}</button></div></section>
+        {error && <div className="error-banner"><AlertTriangle size={16}/>{error}<button onClick={() => setError('')}><X size={15}/></button></div>}
+
+        {!result ? <section className="empty-state"><div className="empty-art"><div className="art-bubble bubble-a"><Heart size={17}/></div><div className="art-bubble bubble-b"><MessageSquareText size={18}/></div><div className="art-core"><Activity size={35}/></div><div className="art-bubble bubble-c"><ShieldCheck size={17}/></div></div><h2>Your audience has a lot to say.</h2><p>Analyse the comments to uncover sentiment, spot useful criticism, surface questions and identify harmful content without losing valuable feedback.</p><button className="primary-button" onClick={() => analyze()} disabled={busy}>{busy ? 'Analysing…' : <><Play size={15} fill="currentColor"/> Analyse sample comments</>}</button><div className="micro-note">Sample data is included so you can explore CommentIQ immediately.</div></section> : <>
+          <section className="metric-grid">
+            <Metric label="COMMENTS ANALYSED" value={counts.total} icon={<MessageCircle size={17}/>} tone="blue" hint="Across this import"/>
+            <Metric label="POSITIVE SENTIMENT" value={counts.positive} icon={<Heart size={17}/>} tone="green" hint="Praise and appreciation"/>
+            <Metric label="QUESTIONS TO ANSWER" value={counts.questions} icon={<CircleHelp size={17}/>} tone="purple" hint="Audience curiosity"/>
+            <Metric label="FLAGGED FOR REVIEW" value={counts.filtered} icon={<ShieldCheck size={17}/>} tone="orange" hint="Not automatically deleted"/>
+          </section>
+          <section className="insight-grid"><div className="panel insights-panel"><div className="panel-heading"><div><div className="panel-kicker">WHAT YOUR AUDIENCE IS SAYING</div><h3>Audience insights</h3></div><span className="ai-chip"><Sparkles size={12}/> {result.provider === 'gemini' ? 'Gemini AI' : 'Demo mode'}</span></div><div className="insight-list">{(result.insights || []).map((line, i) => <div className="insight-line" key={i}><span className="insight-bullet">{i + 1}</span>{line}</div>)}</div></div>
+            <div className="panel ideas-panel"><div className="panel-heading"><div><div className="panel-kicker">TURN FEEDBACK INTO ACTION</div><h3>Content opportunities</h3></div><Lightbulb size={18} className="idea-icon"/></div>{(result.content_ideas || []).length ? (result.content_ideas || []).map((idea, i) => <div className="idea-item" key={i}><ArrowUpRight size={15}/>{idea}</div>) : <p className="muted-copy">No clear content requests surfaced yet. Try importing more comments.</p>}</div></section>
+          <section className="panel comments-panel"><div className="panel-heading comments-heading"><div><div className="panel-kicker">COMMENT EXPLORER</div><h3>Understand every comment</h3><p className="panel-sub">Critical feedback stays visible. Harmful content is separated for review.</p></div><div className="search-wrap"><Search size={15}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search comments"/></div></div>
+            <div className="filter-tabs"><button className={filter === 'all' ? 'selected' : ''} onClick={() => setFilter('all')}>Visible comments <span>{analyses.filter(x => !x.should_filter).length}</span></button><button className={filter === 'feedback' ? 'selected' : ''} onClick={() => setFilter('feedback')}>Useful feedback <span>{counts.feedback}</span></button><button className={filter === 'questions' ? 'selected' : ''} onClick={() => setFilter('questions')}>Questions <span>{counts.questions}</span></button><button className={filter === 'positive' ? 'selected' : ''} onClick={() => setFilter('positive')}>Positive <span>{counts.positive}</span></button><button className={filter === 'filtered' ? 'selected' : ''} onClick={() => setFilter('filtered')}>Filtered for review <span>{counts.filtered}</span></button></div>
+            <div className="comment-list">{visible.length ? visible.map(item => <CommentCard key={item.id} item={item}/>) : <div className="no-results">No comments match this view.</div>}</div>
+            <div className="moderation-note"><ShieldCheck size={15}/>{result.moderation_note}</div>
+          </section>
+        </>}
+        <footer className="footer"><span>CommentIQ <span className="footer-dot">·</span> Built for healthier conversations</span><span>AI can make mistakes. Human review matters.</span></footer>
+      </div>
+    </main>
+    {!ageConfirmed && <div className="age-gate"><div className="age-card"><div className="brand-mark age-mark"><Activity size={20}/></div><div className="eyebrow"><ShieldCheck size={14}/> RESPONSIBLE ACCESS</div><h2>Built for adult professional creators.</h2><p>CommentIQ's AI-powered workspace is intended for people aged 18 or older using it for professional or business creator work.</p><button className="primary-button" onClick={() => setAgeConfirmed(true)}><Check size={15}/> I am 18+ and using this professionally</button><small>For this demo, use public or synthetic comments only. Do not submit sensitive, confidential or personal information through an unpaid AI API key.</small><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a></div></div>}
+    {showImport && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setShowImport(false)}><div className="modal"><div className="modal-head"><div><div className="panel-kicker">ADD YOUR AUDIENCE</div><h2>Import comments</h2></div><button className="icon-button" onClick={() => setShowImport(false)}><X size={18}/></button></div><div className="import-option"><div className="import-icon youtube"><Youtube size={19}/></div><div className="import-content"><strong>Import from YouTube</strong><p>Fetch public comments from a video using the YouTube Data API.</p><input value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="Paste a YouTube video URL"/><button className="secondary-button" onClick={importYouTube} disabled={busy || !videoUrl.trim()}>{busy ? 'Importing…' : 'Fetch comments'}</button></div></div><div className="or-divider"><span>OR</span></div><div className="import-option"><div className="import-icon paste"><MessageSquareText size={18}/></div><div className="import-content"><strong>Paste comments</strong><p>One comment per line. Useful for quick analysis and demos.</p><textarea value={paste} onChange={e => setPaste(e.target.value)} placeholder={'The tutorial was really helpful!\nCould you explain the last step?\nThe audio is too quiet.'}/><button className="secondary-button" onClick={importPasted} disabled={!paste.trim()}>Use pasted comments</button></div></div><div className="modal-foot">You can also load the included sample dataset from the dashboard.</div></div></div>}
+  </div>;
+}
+
+function Metric({ label, value, icon, tone, hint }) { return <div className="metric-card"><div className="metric-top"><span>{label}</span><span className={`metric-icon ${tone}`}>{icon}</span></div><div className="metric-value">{value}</div><div className="metric-hint">{hint}</div></div>; }
+function CommentCard({ item }) {
+  const [showOriginal, setShowOriginal] = useState(false);
+  const categoryLabels = { praise: 'Praise', constructive_criticism: 'Constructive feedback', question: 'Question', content_request: 'Content request', spam: 'Spam', abusive: 'Abusive', other: 'Other' };
+  return <article className={`comment-card ${item.should_filter ? 'flagged' : ''}`}><div className="comment-avatar">{(item.author || 'V').slice(0,1).toUpperCase()}</div><div className="comment-body"><div className="comment-meta"><strong>{item.author || 'Viewer'}</strong><span className="comment-dot">·</span><span>{item.like_count || 0} likes</span><div className="tag-group"><span className={`tag sentiment-${item.sentiment}`}>{item.sentiment}</span><span className="tag category-tag">{categoryLabels[item.category] || item.category}</span>{item.should_filter && <span className="tag tag-warning"><ShieldCheck size={11}/> Review</span>}</div></div><p className="comment-text">{item.original_text}</p>{item.useful_feedback && <div className="feedback-box"><div className="feedback-label"><Lightbulb size={13}/> USEFUL SIGNAL PRESERVED</div><p>{item.useful_feedback}</p>{item.safe_rewrite && <button className="rewrite-toggle" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Hide' : 'Show'} respectful rewrite</button>}{showOriginal && item.safe_rewrite && <div className="rewrite-text">“{item.safe_rewrite}”</div>}</div>}{item.suggested_reply && <div className="reply-suggestion"><span>Suggested reply</span><p>{item.suggested_reply}</p></div>}{item.explanation && <div className="comment-explanation">{item.explanation}</div>}</div></article>;
+}
+
+createRoot(document.getElementById('root')).render(<App/>);
