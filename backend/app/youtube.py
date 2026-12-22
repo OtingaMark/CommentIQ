@@ -24,7 +24,7 @@ def extract_video_id(value: str) -> str:
 
 def fetch_comments(video_url: str, max_comments: int) -> list[CommentInput]:
     if not YOUTUBE_API_KEY:
-        raise HTTPException(status_code=503, detail="YouTube import is not configured yet. Add YOUTUBE_API_KEY to backend/.env. You can still paste comments or upload a CSV.")
+        raise HTTPException(status_code=503, detail="YouTube import is not configured yet. Add YOUTUBE_API_KEY to backend/.env. You can still paste comments.")
 
     video_id = extract_video_id(video_url)
     endpoint = "https://www.googleapis.com/youtube/v3/commentThreads"

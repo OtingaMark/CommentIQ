@@ -36,3 +36,8 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Installed backend requirements into the ignored `backend/.venv`; `python -m pytest tests` from `backend/` — 3 passed.
 - Installed frontend dependencies without creating a lockfile; `npm run build` from `frontend/` — passed.
 - No provider credentials or real comment data were used.
+
+## 22 December 2026 — YouTube setup message correction
+
+- Removed the CSV-import fallback claim from the YouTube-not-configured response; CSV import is not implemented.
+- Added a regression test for the missing-key response.

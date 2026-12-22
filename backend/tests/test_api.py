@@ -28,3 +28,14 @@ def test_demo_analysis_keeps_criticism_separate_from_toxicity(monkeypatch):
 def test_youtube_video_id_parsing():
     assert extract_video_id("https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ"
     assert extract_video_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ") == "dQw4w9WgXcQ"
+
+
+def test_youtube_import_without_api_key_suggests_only_available_fallback(monkeypatch):
+    monkeypatch.setattr("app.youtube.YOUTUBE_API_KEY", "")
+    response = client.post(
+        "/api/youtube/import",
+        json={"video_url": "https://youtu.be/dQw4w9WgXcQ"},
+    )
+    assert response.status_code == 503
+    assert "paste comments" in response.json()["detail"]
+    assert "CSV" not in response.json()["detail"]
