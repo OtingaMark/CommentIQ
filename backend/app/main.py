@@ -1,5 +1,8 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.responses import JSONResponse
 from .config import FRONTEND_ORIGIN
 from .schemas import AnalyzeRequest, AnalyzeResponse, YouTubeImportRequest
 from .analyzer import analyze_comments
@@ -13,6 +16,18 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    if request.scope["endpoint"] is not analyze:
+        return await request_validation_exception_handler(request, exc)
+    # FastAPI's default validation details can include the entire submitted batch.
+    error = exc.errors()[0]
+    detail = "Submit 1–100 comments with 1–5000 characters each. Use text IDs or omit them."
+    if error["loc"] == ("body", "comments") and error["type"] == "value_error":
+        detail = error["msg"].removeprefix("Value error, ")
+    return JSONResponse(status_code=422, content={"detail": detail})
+
 
 @app.get("/api/health")
 def health():

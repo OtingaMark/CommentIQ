@@ -83,6 +83,14 @@ Google AI Studio offers a free tier for eligible models, but the available model
 
 ## Tests
 
+### Analysis input contract
+
+`POST /api/analyze` accepts 1–100 comments with 1–5000 characters of nonblank text each. IDs are case-sensitive strings up to 256 characters. Surrounding whitespace is trimmed. Supplied IDs must be unique and printable with no internal whitespace. Omitted or blank IDs receive deterministic numeric strings scoped to the ordered batch. Supply stable IDs to correlate separate batches.
+
+Invalid batches return HTTP 422 with a message in `detail`. Successful responses preserve input order and original text, including repeated comments. Missing or duplicate Gemini results currently cause a retryable 502.
+
+### Backend tests
+
 From `backend/` with the virtual environment active:
 
 ```bash

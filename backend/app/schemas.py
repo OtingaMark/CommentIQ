@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Category = Literal[
     "praise", "constructive_criticism", "question", "content_request",
@@ -19,6 +19,37 @@ class CommentInput(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     comments: list[CommentInput] = Field(min_length=1, max_length=100)
+
+    @field_validator("comments")
+    @classmethod
+    def validate_comments(cls, comments: list[CommentInput]) -> list[CommentInput]:
+        # Reserve all explicit IDs first, including ones later in the batch.
+        reserved = set()
+        ids = []
+        for position, comment in enumerate(comments, 1):
+            if not comment.text.strip():
+                raise ValueError(f"Comment {position} needs text.")
+            identifier = comment.id.strip()
+            if len(comment.id) > 256 or (identifier and (
+                not identifier.isprintable() or any(c.isspace() for c in identifier)
+            )):
+                raise ValueError(f"Comment {position} needs a printable ID without spaces (max 256 characters).")
+            if identifier in reserved:
+                raise ValueError(f"Comment {position} repeats an ID. Use unique IDs or leave them blank.")
+            if identifier:
+                reserved.add(identifier)
+            ids.append(identifier)
+
+        normalized = []
+        for position, (comment, identifier) in enumerate(zip(comments, ids), 1):
+            if not identifier:
+                candidate = position
+                while str(candidate) in reserved:
+                    candidate += 1
+                identifier = str(candidate)
+                reserved.add(identifier)
+            normalized.append(comment.model_copy(update={"id": identifier}))
+        return normalized
 
 
 class CommentAnalysis(BaseModel):

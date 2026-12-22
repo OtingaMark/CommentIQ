@@ -57,3 +57,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Used `git rm --cached` to untrack the three unrelated Git links and the seed JSON file introduced in `fdd18f6`. Added root-specific ignore rules for both unrelated project directories.
 - Verified all three directories still exist and the local JSON file's SHA-256 hash is unchanged. `git check-ignore` matched all four paths. The staged diff for backend, frontend and docs was empty.
 - Earlier commits retain the original entries. No application code changed.
+
+## 22 December 2026 — Feature 1.1, stable comment identities
+
+- Centralised analysis ID assignment, reserved supplied IDs before generating missing ones and rejected invalid batches without echoing submitted text. Preserved original text and input order in successful responses. Duplicate or missing Gemini records currently fail the batch pending partial recovery in 1.2.
+- Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 25 tests with two dependency deprecation warnings. Gemini was mocked.
+- Frontend `npm.cmd test` passed 3 tests. `npm.cmd run build` passed. A FastAPI TestClient response piped to Node verified repeated text, ID collisions and totals across all four reading modes. Browser interaction beyond the adult confirmation was not tested. No lint or type-check scripts are configured.

@@ -40,7 +40,7 @@ def _demo_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     positive_emojis = ("❤️", "❤", "💖", "😍", "😊", "😀", "😁", "👍", "🙌", "👏", "🔥", "🥰", "✨")
     negative_emojis = ("😡", "🤬", "😠", "😞", "😢", "😭", "😒", "👎")
     ambiguous_emojis = ("🙄", "😂", "🤣")
-    for index, comment in enumerate(request.comments):
+    for comment in request.comments:
         text = comment.text.strip()
         lower = text.lower()
         abusive_terms = ("idiot", "stupid", "shut up", "useless", "hate you", "you suck", "trash", "moron")
@@ -101,7 +101,7 @@ def _demo_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
             explanation = "Local demo heuristics provide only a rough signal; context may change this interpretation."
             confidence = 0.3
         analyses.append(CommentAnalysis(
-            id=comment.id or str(index + 1), original_text=text,
+            id=comment.id, original_text=comment.text,
             sentiment=sentiment, category=category, toxicity=toxicity,
             should_filter=toxicity in ("medium", "high") or spam,
             useful_feedback=feedback, safe_rewrite=rewrite,
@@ -130,7 +130,7 @@ def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
     except ImportError as exc:
         raise RuntimeError("Gemini SDK is missing. Install backend/requirements.txt to enable AI analysis.") from exc
     client = genai.Client(api_key=GEMINI_API_KEY)
-    payload = [{"id": c.id or str(i + 1), "text": c.text, "author": c.author, "likes": c.like_count} for i, c in enumerate(request.comments)]
+    payload = [{"id": c.id, "text": c.text, "author": c.author, "likes": c.like_count} for c in request.comments]
     prompt = "Analyze the following JSON array of social-media comments. Return one result per supplied ID, plus grounded insights and content ideas:\n" + json.dumps(payload, ensure_ascii=False)
     interaction = client.interactions.create(
         model=GEMINI_MODEL,
@@ -144,15 +144,18 @@ def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
         generation_config={"temperature": 0.2},
     )
     raw = GeminiAnalysisOutput.model_validate_json(interaction.output_text or "{}")
-    by_id = {c.id or str(i + 1): c for i, c in enumerate(request.comments)}
-    analyses = []
+    by_id = {}
     for item in raw.results:
-        comment_id = str(item.id)
-        original = by_id.get(comment_id)
-        if not original:
-            continue
+        if item.id in by_id:
+            raise ValueError("Duplicate analysis result. Please retry.")
+        by_id[item.id] = item
+    analyses = []
+    for original in request.comments:
+        item = by_id.get(original.id)
+        if item is None:
+            raise ValueError("Incomplete analysis. Please retry.")
         analyses.append(CommentAnalysis(
-            id=comment_id, original_text=original.text,
+            id=original.id, original_text=original.text,
             sentiment=item.sentiment,
             category=item.category,
             toxicity=item.toxicity,
@@ -163,12 +166,6 @@ def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
             explanation=item.explanation,
             confidence=item.confidence,
         ))
-    # Never silently drop a comment if the model omits an item.
-    present = {a.id for a in analyses}
-    for i, comment in enumerate(request.comments):
-        cid = comment.id or str(i + 1)
-        if cid not in present:
-            analyses.append(CommentAnalysis(id=cid, original_text=comment.text, sentiment="neutral", category="other", toxicity="none", should_filter=False, explanation="The model did not return a classification; manual review recommended.", confidence=0.0))
     filtered = sum(1 for item in analyses if item.should_filter)
     return AnalyzeResponse(
         provider="gemini", model=GEMINI_MODEL, total_comments=len(analyses), filtered_count=filtered,
