@@ -62,7 +62,7 @@ def test_provider_identity_mapping(monkeypatch, ids):
     create = Mock(return_value=SimpleNamespace(output_text=json.dumps(
         dict(results=results, insights=[], content_ideas=[]))))
     monkeypatch.setattr("app.analyzer.GEMINI_API_KEY", "test")
-    monkeypatch.setattr(genai, "Client", lambda **kwargs: SimpleNamespace(interactions=SimpleNamespace(create=create)))
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: SimpleNamespace(interactions=SimpleNamespace(create=create, _client=SimpleNamespace())))
     comments = [{"text": "First comment"}, {"id": "1", "text": "Second comment"}]
     response = client.post("/api/analyze", json={"comments": comments, "local_only": False})
     assert response.status_code == 200

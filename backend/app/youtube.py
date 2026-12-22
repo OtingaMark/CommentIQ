@@ -36,7 +36,7 @@ def extract_video_id(value: str) -> str:
 def _page(params):
     try:
         response = requests.get("https://www.googleapis.com/youtube/v3/commentThreads",
-                                params=params, timeout=(4, 12))
+                                params=params, timeout=(4, 12), allow_redirects=False)
         data = response.json()
     except requests.Timeout:
         raise HTTPException(504, "YouTube timed out. Retry the import.") from None
@@ -110,7 +110,7 @@ def fetch_comments(video_url: str, max_comments: int):
         if len(comments) == max_comments:
             warnings.append("Import limit reached. More comments may exist.")
             break
-        if not isinstance(token, str) or token in tokens:
+        if not isinstance(token, str) or len(token) > 2048 or token in tokens:
             warnings.append("Partial import. YouTube returned an invalid page reference.")
             break
         tokens.add(token)

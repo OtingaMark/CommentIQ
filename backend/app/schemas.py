@@ -10,15 +10,15 @@ Sentiment = Literal["positive", "negative", "neutral", "mixed"]
 Toxicity = Literal["none", "low", "medium", "high"]
 
 
-class CommentInput(BaseModel):
+class CommentInput(BaseModel, extra="forbid", strict=True):
     id: str = ""
     text: str = Field(min_length=1, max_length=5000)
-    author: str = "Viewer"
-    published_at: str | None = None
-    like_count: int = 0
+    author: str = Field(default="Viewer", min_length=1, max_length=256)
+    published_at: str | None = Field(default=None, min_length=1, max_length=64)
+    like_count: int = Field(default=0, ge=0, le=2**53 - 1)
 
 
-class AnalyzeRequest(BaseModel):
+class AnalyzeRequest(BaseModel, extra="forbid", strict=True):
     comments: list[CommentInput] = Field(min_length=1, max_length=MAX_COMMENTS_PER_REQUEST)
     local_only: bool = Field(default=True, strict=True)
 
@@ -108,6 +108,6 @@ class AnalyzeResponse(BaseModel):
     moderation_note: str
 
 
-class YouTubeImportRequest(BaseModel):
+class YouTubeImportRequest(BaseModel, extra="forbid", strict=True):
     video_url: str = Field(min_length=8, max_length=500)
     max_comments: int = Field(default=MAX_COMMENTS_PER_REQUEST, ge=1, le=MAX_COMMENTS_PER_REQUEST)

@@ -104,3 +104,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 
 - Reproduced null evidence access, search limited to one list and automatic display of flagged and unresolved originals in All comments. Added validation, partial warnings, linked search and per-item reveals. Completion now requires an action note with two words and eight characters. This checks form only.
 - Backend pytest (same command above) passed 85 with two warnings. Frontend `npm.cmd test` passed 20 including malformed rendering and decision isolation. `npm.cmd run build` passed.
+
+## 22 December 2026 — Bound API requests and provider work
+
+- Both POST endpoints enforce JSON, 2,400,000 bytes including streams and a shared 120 starts per rolling minute per process. Restricted metadata and CORS, disabled YouTube redirects and bounded pagination tokens.
+- SDK inspection showed attempts=0 becomes one retry. A per-client Interactions override now gives exactly one POST under a mocked HTTP 503. This depends on SDK internals. No live calls.
+- Backend pytest 94 passed with three warnings. Frontend 20 passed and build passed during this slice. Shared limits do not provide authentication or distributed quota control.

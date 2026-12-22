@@ -3,15 +3,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .config import FRONTEND_ORIGIN
+from .limits import RequestLimits
 from .schemas import AnalyzeRequest, AnalyzeResponse, YouTubeImportRequest
 from .analyzer import analyze_comments
 from .briefing import build_findings
 from .youtube import fetch_comments
 
 app = FastAPI(title="CommentIQ API", version="0.1.0", description="AI audience intelligence and creator-side community care.")
+if FRONTEND_ORIGIN == "*":
+    raise ValueError("Configure a specific FRONTEND_ORIGIN")
+app.add_middleware(RequestLimits)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_ORIGIN, "http://127.0.0.1:5173"],
+    allow_origins=[FRONTEND_ORIGIN] + (["http://127.0.0.1:5173"] if FRONTEND_ORIGIN == "http://localhost:5173" else []),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

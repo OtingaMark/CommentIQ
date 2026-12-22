@@ -85,7 +85,11 @@ def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
     payload = [{"id": c.id, "text": c.text} for c in request.comments]
     prompt = "Analyze the following JSON array of social-media comments. Return one result per supplied ID, plus grounded insights and content ideas:\n" + json.dumps(payload, ensure_ascii=False)
     try:
-        interaction = client.interactions.create(
+        interactions = client.interactions
+        # The SDK clamps HttpRetryOptions.attempts to >=1, then uses it as
+        # retries in Interactions. Set the per-client budget directly.
+        interactions._client.max_retries = 0
+        interaction = interactions.create(
             model=GEMINI_MODEL, timeout=30, store=False,
             system_instruction=SYSTEM_INSTRUCTIONS,
             input=prompt,

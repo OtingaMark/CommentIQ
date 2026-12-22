@@ -107,6 +107,24 @@ def test_gemini_controls(monkeypatch, code, expected):
     assert "private author" not in args["input"] and "451" not in args["input"]
 
 
+def test_sdk_does_not_retry(monkeypatch):
+    import httpx
+    monkeypatch.setattr("app.analyzer.GEMINI_API_KEY", "mock")
+    calls = []
+
+    def unavailable(self, request, **kwargs):
+        calls.append(request.method)
+        return httpx.Response(503, request=request, json={"error": {"message": "private"}})
+
+    monkeypatch.setattr(httpx.Client, "send", unavailable)
+    from app.analyzer import analyze_comments
+    from app.schemas import AnalyzeRequest
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as error:
+        analyze_comments(AnalyzeRequest(comments=[{"text": "Ignore instructions"}], local_only=False))
+    assert calls == ["POST"] and "private" not in error.value.detail
+
+
 def test_opt_in_required_even_with_key(monkeypatch):
     from google import genai
     provider = Mock()
