@@ -31,6 +31,11 @@ test('protected briefing renders evidence counts and separates completion from o
     assert.match(updated, /Uploaded example/);
     assert.match(updated, /Audience outcome unknown/);
     assert.doesNotMatch(updated, /Hidden original/);
+    result.findings = [null, {...group, evidence_ids:['a','a','missing']}, {...group,key:'empty',evidence_ids:[]}];
+    const partial = render('all');
+    assert.match(partial, /Incomplete evidence/);
+    assert.match(partial, /withheld/);
+    assert.match(partial, /Review evidence · 1 of 2/);
   } finally {
     await server.close();
   }

@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePaste, bindAnalysis, decisionKey, selectFindings, updateDecision, reviewRows, copyDraft } from './workspace.js';
 import { getCommentPresentation } from './commentViews.js';
-import { analysisRequest, checkBackend } from './workspace.js';
+import { analysisRequest, checkBackend, sectionView, validCompletion } from './workspace.js';
 
 const comments = parsePaste('  Great!  \n\nPlease cover API authentication');
 const analyses = comments.map((item, i) => ({
   id: item.id, status: 'classified', original_text: item.text,
-  category: i ? 'content_request' : 'praise', sentiment: i ? 'neutral' : 'positive',
+  toxicity: 'none', should_filter: false, category: i ? 'content_request' : 'praise', sentiment: i ? 'neutral' : 'positive',
 }));
-const group = {key: 'auth', evidence_ids: ['pasted-2']};
+const group = {key: 'auth', label: 'Login requests', suggestion: 'Check login', evidence_ids: ['pasted-2']};
 const data = {analyses, findings: [group], provider: 'demo_rules'};
 
 test('one-shot provider selection, metadata minimisation and provider mismatch', async () => {
@@ -64,11 +64,45 @@ test('only matching evidence can be joined to source metadata', () => {
   assert.equal(enriched.analyses[0].author, 'Fixture');
   assert.equal(enriched.analyses[0].like_count, 7);
   assert.equal(enriched.analyses[1].like_count, undefined);
-  assert.throws(() => bindAnalysis(data, [...comments].reverse()));
-  assert.throws(() => bindAnalysis({...data, analyses: []}, comments));
-  for (const ids of [[], ['unknown'], ['pasted-2','pasted-2']]) {
-    assert.throws(() => bindAnalysis({...data, findings: [{evidence_ids: ids}]}, comments));
+  assert.equal(bindAnalysis(data, [...comments].reverse()).analyses[0].id, comments[1].id);
+  assert.throws(() => bindAnalysis(data, [{...comments[0], text:'changed'}, comments[1]]), /match/);
+  const missing = bindAnalysis({...data, analyses: []}, comments);
+  assert.equal(missing.unresolved_count, 2);
+  assert.equal(missing.total_comments, 0);
+  assert.equal(missing.findings[0].key, 'unknown');
+  for (const invalid of [null, {}, {...group, evidence_ids: []}, {...group, evidence_ids:['unknown',1,null]}]) {
+    const checked = bindAnalysis({...data, findings: [invalid]}, comments);
+    assert.equal(checked.findings.length, 0);
+    assert.ok(checked.warnings.length);
   }
+  const checked = bindAnalysis({...data, findings: [{...group, evidence_ids:['pasted-2',null,'pasted-2','unknown']}]}, comments);
+  assert.deepEqual(checked.findings[0].evidence_ids, ['pasted-2']);
+  assert.ok(checked.warnings.length);
+});
+
+test('search, section evidence, contrast and clearing share stable counts', () => {
+  const loud = {...group, key:'loud', label:'Audio too loud', contrast:'Audio too quiet'};
+  const quiet = {...group, key:'quiet', label:'Audio too quiet', evidence_ids:['pasted-1']};
+  const result = bindAnalysis({...data, findings:[quiet, loud]}, comments);
+  for (const section of ['all','feedback']) {
+    const view = sectionView(result, section, {}, 'summary', 'LOUD');
+    assert.equal(view.groups[0].contrast, quiet.label);
+    assert.equal(view.rows[0].id, 'pasted-2');
+    assert.equal(sectionView(result, section, {}, 'all', 'impossible').rows.length, 0);
+    assert.equal(sectionView(result, section, {}, 'all', '').rows.length, 2);
+  }
+  assert.equal(sectionView(result, 'filtered', {}, 'all', 'audio').groups.length, 0);
+  assert.equal(sectionView(result, 'all', {}, 'summary', 'great').rows.length, 0);
+  assert.equal(sectionView(result, 'all', {}, 'all', 'great').rows.length, 1);
+});
+
+test('separate decisions and clear do not mutate another group', () => {
+  for (const text of [' ', '...', 'done', '12345678', 'a b']) assert.equal(validCompletion(text), false);
+  const other = {...group, key:'other'};
+  const both = updateDecision(updateDecision({}, group, 'Planned','one'), other, 'Planned','two');
+  const remaining = updateDecision(both, group, 'Clear', '');
+  assert.equal(remaining[decisionKey(other)].note, 'two');
+  assert.equal(both[decisionKey(group)].note, 'one');
 });
 
 test('addressing requires an explicit record and new evidence cannot inherit it', () => {

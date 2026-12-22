@@ -99,3 +99,8 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 
 - Reproduced missing-key fallback and unsafe omitted API mode on 757f518. React captured the current selection correctly. Now the request is constructed explicitly before reset, the API defaults to local, missing Gemini returns 503 and the dashboard checks contract version and returned provider. Preserved the untracked strategy draft.
 - Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 85 tests (two dependency warnings). Frontend `npm.cmd test` passed 18, `npm.cmd run build` passed. Provider tests use mocks.
+
+## 22 December 2026 — Evidence and session integrity
+
+- Reproduced null evidence access, search limited to one list and automatic display of flagged and unresolved originals in All comments. Added validation, partial warnings, linked search and per-item reveals. Completion now requires an action note with two words and eight characters. This checks form only.
+- Backend pytest (same command above) passed 85 with two warnings. Frontend `npm.cmd test` passed 20 including malformed rendering and decision isolation. `npm.cmd run build` passed.

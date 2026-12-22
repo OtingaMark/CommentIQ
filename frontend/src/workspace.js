@@ -22,27 +22,80 @@ export function bindAnalysis(data, comments, localOnly = true) {
     throw new Error('Unexpected analysis provider. Check the backend before retrying.');
   }
   const rows = data?.analyses;
-  if (!Array.isArray(rows) || rows.length !== comments.length ||
+  if (!Array.isArray(rows) ||
       !Array.isArray(data.findings) || !['gemini', 'demo_rules'].includes(data.provider)) {
     throw new Error('Incomplete analysis response. Please retry.');
   }
   const ids = new Set(comments.map(item => item.id));
-  if (ids.size !== comments.length || data.findings.some(group =>
-      !Array.isArray(group.evidence_ids) || !group.evidence_ids.length ||
-      group.evidence_ids.some(id => !ids.has(id)) ||
-      new Set(group.evidence_ids).size !== group.evidence_ids.length)) {
-    throw new Error('Evidence could not be verified. Please retry.');
+  if (ids.size !== comments.length) throw new Error('Duplicate source IDs. Reload this batch.');
+  const byId = new Map();
+  for (const row of rows) {
+    if (!ids.has(row?.id) || byId.has(row.id)) throw new Error('Analysis does not match this import. Please retry.');
+    byId.set(row.id, row);
   }
-  const analyses = rows.map((row, index) => {
-    const original = comments[index];
-    if (row?.id !== original.id || row.original_text !== original.text ||
-        !['classified', 'unresolved'].includes(row.status)) {
-      throw new Error('Analysis does not match this import. Please retry.');
-    }
-    return { ...row, author: original.author, like_count: original.like_count,
+  const warnings = Array.isArray(data.warnings) ? data.warnings.filter(w => typeof w === 'string') : [];
+  const analyses = comments.map((original, index) => {
+    const row = byId.get(original.id);
+    const metadata = { author: original.author, like_count: original.like_count,
       published_at: original.published_at, position: index + 1 };
+    if (row && row.original_text !== original.text) throw new Error('Analysis does not match this import. Please retry.');
+    if (!row || !['classified', 'unresolved'].includes(row.status) ||
+        [row.explanation, row.useful_feedback, row.safe_rewrite, row.suggested_reply]
+          .some(value => value != null && typeof value !== 'string') ||
+        (row.status === 'classified' && (!['positive','negative','neutral','mixed'].includes(row.sentiment)
+          || typeof row.category !== 'string' || !row.category.trim()
+          || !['none','low','medium','high'].includes(row.toxicity) || typeof row.should_filter !== 'boolean'))) {
+      warnings.push('Missing or invalid assessment for comment ' + (index + 1) + '. Review manually.');
+      return { ...metadata, id: original.id, original_text: original.text, status: 'unresolved',
+        explanation: 'Assessment unavailable. Review the original or retry.' };
+    }
+    if (row.status === 'unresolved') {
+      return { ...metadata, id: row.id, original_text: original.text, status: row.status,
+        explanation: typeof row.explanation === 'string' && !row.explanation.includes(original.text)
+          ? row.explanation : 'No reliable interpretation. Review the original manually.' };
+    }
+    return { ...row, ...metadata };
   });
-  return { ...data, analyses };
+  const verified = validateFindings(data.findings, analyses);
+  const pending = analyses.filter(row => row.status === 'unresolved');
+  if (pending.length) {
+    const unknown = verified.groups.find(group => group.key === 'unknown');
+    if (unknown) unknown.evidence_ids = pending.map(row => row.id);
+    else verified.groups.push({key:'unknown', label:'Unresolved comments', priority:2,
+      suggestion:'Review the context before drawing conclusions.', evidence_ids:pending.map(row => row.id)});
+  }
+  return { ...data, analyses, findings: verified.groups, warnings: [...new Set([...warnings, ...verified.warnings])],
+    moderation_note: typeof data.moderation_note === 'string' ? data.moderation_note : '',
+    submitted_count: analyses.length, total_comments: analyses.length - pending.length,
+    unresolved_count: pending.length, filtered_count: analyses.filter(row => row.should_filter).length };
+}
+
+export function validateFindings(findings, analyses) {
+  const rows = new Map(analyses.filter(row => typeof row?.id === 'string' && row.id.trim()).map(row => [row.id, row]));
+  const groups = [], warnings = [];
+  const keys = new Set();
+  for (const group of Array.isArray(findings) ? findings : []) {
+    if (!group || ![group.key, group.label, group.suggestion].every(v => typeof v === 'string' && v.trim())
+        || keys.has(group.key) || !Array.isArray(group.evidence_ids)) {
+      warnings.push('An invalid or duplicate finding was withheld.');
+      continue;
+    }
+    const valid = [...new Set(group.evidence_ids.filter(id => rows.has(id) &&
+      (rows.get(id).status === 'unresolved') === (group.key === 'unknown')))];
+    if (!valid.length) {
+      warnings.push('A finding was withheld because no supporting comments could be verified.');
+      continue;
+    }
+    if (valid.length !== group.evidence_ids.length) {
+      warnings.push('Incomplete evidence for “' + group.label + '”. Missing, invalid or duplicate references were excluded.');
+    }
+    keys.add(group.key);
+    groups.push({ ...group, evidence_ids: valid });
+  }
+  for (const group of groups) {
+    if (!groups.some(other => other !== group && other.label === group.contrast)) group.contrast = null;
+  }
+  return { groups, warnings: [...new Set(warnings)] };
 }
 
 export function decisionKey(group) {
@@ -72,11 +125,38 @@ export function reviewRows(result, filter, decisions, mode) {
   });
 }
 
+export function protectedRow(row) {
+  return row.status === 'unresolved' || row.should_filter || ['medium', 'high'].includes(row.toxicity);
+}
+
+export function sectionView(result, filter, decisions, mode, query) {
+  const text = query.trim().toLowerCase();
+  const section = reviewRows(result, filter, decisions, mode);
+  const selected = selectFindings(result.findings, filter, decisions);
+  const matches = new Set();
+  for (const row of section) {
+    const readable = !protectedRow(row) && (mode === 'all' || row.sentiment === mode);
+    const fields = [row.category?.replaceAll('_', ' '), row.sentiment, row.status,
+      readable ? row.original_text : '', row.status === 'unresolved' ? row.explanation : ''];
+    if (!text || fields.some(value => value?.toLowerCase().includes(text))) matches.add(row.id);
+  }
+  // A matching row brings its entire finding into view, without cascading
+  // into unrelated groups through other shared evidence.
+  const groups = selected.filter(group => !text || group.label.toLowerCase().includes(text)
+    || group.evidence_ids.some(id => matches.has(id)));
+  for (const group of groups) for (const id of group.evidence_ids) matches.add(id);
+  return { groups, rows: section.filter(row => matches.has(row.id)), sectionSize: section.length, searching: !!text };
+}
+
+export function validCompletion(note) {
+  return (note.match(/[a-z]+/gi) || []).length >= 2 && note.trim().length >= 8;
+}
+
 export function updateDecision(decisions, group, state, note) {
   const next = { ...decisions };
   const key = decisionKey(group);
   if (state === 'Clear') delete next[key];
-  else if (state !== 'Addressed' || note.trim()) next[key] = { state, note: note.trim() };
+  else if (state !== 'Addressed' || validCompletion(note)) next[key] = { state, note: note.trim() };
   return next;
 }
 

@@ -4,7 +4,7 @@ import { Activity, BarChart3, Check, CircleHelp, Heart, Lightbulb, MessageCircle
 import { analysisCounts, getCommentPresentation } from './commentViews.js';
 import Draft from './Draft.jsx';
 import Briefing from './Briefing.jsx';
-import { analysisRequest, bindAnalysis, checkBackend, parsePaste, reviewRows } from './workspace.js';
+import { analysisRequest, bindAnalysis, checkBackend, parsePaste, protectedRow, sectionView } from './workspace.js';
 import './styles.css';
 import './briefing.css';
 
@@ -47,11 +47,11 @@ function App() {
   const [revision, setRevision] = useState(0);
   const dialog = useRef(null);
   const request = useRef(null);
-  const presentation = useMemo(
-    () => getCommentPresentation(reviewRows(result, filter, decisions, viewMode), viewMode, 'all', query),
-    [result, viewMode, filter, query, decisions],
-  );
+  const selection = useMemo(() => result && sectionView(result, filter, decisions, viewMode, query),
+    [result, filter, decisions, viewMode, query]);
+  const presentation = getCommentPresentation(selection?.rows || [], viewMode);
   const visible = presentation.comments;
+  const viewKey = JSON.stringify([revision, filter, viewMode, query]);
 
   function cancel() {
     request.current?.abort();
@@ -111,7 +111,7 @@ function App() {
   }
 
   function openView(mode) {
-    setViewMode(mode); setQuery('');
+    setViewMode(mode);
     document.getElementById('comment-review')?.scrollIntoView();
   }
 
@@ -187,9 +187,17 @@ function App() {
             <strong>{counts.unresolved ? 'Some comments need human review' : 'Analysis notice'}</strong>
             {result.warnings.map(message => <p key={message}>{message}</p>)}
           </section>}
-          <Briefing key={revision + filter + viewMode} result={result} filter={filter} decisions={decisions}
+          <div className="section-search">
+            <label><Search size={15}/> Search findings and visible comments
+              <input type="search" value={query} onChange={e => setQuery(e.target.value)}/>
+            </label>
+            {query && <button onClick={() => setQuery('')}>Clear search</button>}
+            <p role="status">{selection.rows.length} comments in view · {selection.sectionSize} in section · {analyses.length} submitted</p>
+            <small>Matches include all evidence for a finding. Hidden original wording is excluded from search.</small>
+          </div>
+          <Briefing key={viewKey} selection={selection} result={result} filter={filter} decisions={decisions}
             setDecisions={setDecisions} source={source}/>
-          <section className="panel comments-panel" id="comment-review"><div className="panel-heading comments-heading"><div><div className="panel-kicker">COMMENT REVIEW</div><h3>Choose what you want to read</h3><p className="panel-sub">Negative sentiment is not the same as harmful content. Original comments stay hidden in summary views.</p></div><div className="search-wrap"><Search size={15}/><input aria-label="Search visible comments" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search visible comments" disabled={viewMode === 'summary'}/></div></div>
+          <section className="panel comments-panel" id="comment-review"><div className="panel-heading comments-heading"><div><div className="panel-kicker">COMMENT REVIEW</div><h3>Choose what you want to read</h3><p className="panel-sub">Negative sentiment is not the same as harmful content. Original comments stay hidden in summary views.</p></div></div>
             {filter !== 'all' && <button className="text-button" onClick={() => navigate('all')}>Clear section filter</button>}
             <div className="view-options" role="group" aria-label="Comment display">
               <button aria-pressed={viewMode === 'positive'} className={viewMode === 'positive' ? 'selected' : ''} onClick={() => openView('positive')}>Positive first</button>
@@ -203,14 +211,14 @@ function App() {
                 ? 'Showing negative originals and their explanations. Positive comments are summarized. Negative does not mean toxic.'
                 : viewMode === 'summary'
                   ? 'Original wording is hidden. Review the labels below or reveal individual comments in the briefing.'
-                  : 'Showing original comments from all sentiment groups. Review each suggestion yourself.'}</div>
+                  : 'Flagged and unresolved originals stay concealed until you reveal them.'}</div>
             {presentation.pending.length > 0 && <section className="analysis-warning" aria-label="Unresolved comments">
               <strong>Unresolved ({presentation.pending.length})</strong>
-              <p>Choose All comments to read the originals. Their sentiment and safety are unknown.</p>
+              <p>Choose All comments and reveal individual originals. Their sentiment and safety are unknown.</p>
               {presentation.pending.map(row => <p key={row.position}>Comment {row.position}. {row.explanation}</p>)}
             </section>}
             {presentation.summaries.map(summary => <SentimentSummary key={summary.sentiment} summary={summary}/>)}
-            <div className="comment-list">{visible.length ? visible.map(item => <CommentCard key={JSON.stringify([revision, item.id])} item={item}/>) : (!query && (presentation.summaries.length || presentation.pending.length)) ? null : <div className="no-results">{query ? 'No visible comments match your search.' : viewMode === 'positive' ? 'No positive comments in this set.' : viewMode === 'negative' ? 'No negative comments in this set.' : 'No comments match this view.'}</div>}</div>
+            <div className="comment-list">{visible.length ? visible.map(item => <CommentCard key={JSON.stringify([viewKey, item.id])} item={item}/>) : (!query && (presentation.summaries.length || presentation.pending.length)) ? null : <div className="no-results">{query ? 'No visible comments match your search.' : viewMode === 'positive' ? 'No positive comments in this set.' : viewMode === 'negative' ? 'No negative comments in this set.' : 'No comments match this view.'}</div>}</div>
             <div className="moderation-note"><ShieldCheck size={15}/>{result.moderation_note}</div>
           </section>
         </>}
@@ -253,17 +261,23 @@ function SentimentSummary({ summary }) {
 }
 function CommentCard({ item }) {
   const [showOriginal, setShowOriginal] = useState(false);
-  if (item.status === 'unresolved') {
+  const [revealed, setRevealed] = useState(false);
+  if (protectedRow(item) && !revealed) {
+    const unknown = item.status === 'unresolved';
     return <article className="comment-card unresolved">
       <div className="comment-body">
-        <strong>Unresolved · Human review needed</strong>
-        <p>{item.explanation}</p>
-        <p className="comment-text">{item.original_text}</p>
+        <strong>{unknown ? 'Unresolved · No safety assessment' : 'Review suggested · Original hidden'}</strong>
+        <p>{unknown ? item.explanation : 'Inspect the source wording only when ready.'}</p>
+        <button aria-expanded="false" onClick={() => setRevealed(true)}>Reveal comment #{item.position}</button>
       </div>
     </article>;
   }
+  const hide = revealed && <button aria-expanded="true" onClick={() => setRevealed(false)}>Hide comment #{item.position}</button>;
+  if (item.status === 'unresolved') return <article className="comment-card unresolved">
+    <div className="comment-body">{hide}<p>{item.explanation}</p><p className="comment-text">{item.original_text}</p></div>
+  </article>;
   const categoryLabels = { praise: 'Praise', constructive_criticism: 'Constructive feedback', question: 'Question', content_request: 'Content request', spam: 'Spam', abusive: 'Abusive', other: 'Other' };
-  return <article className={`comment-card ${item.should_filter ? 'flagged' : ''}`}><div className="comment-body"><div className="comment-meta"><strong>{item.author || 'Comment ' + item.position}</strong>{item.like_count != null && <span>{item.like_count} likes</span>}<div className="tag-group"><span className={`tag sentiment-${item.sentiment}`}>{item.sentiment}</span><span className="tag category-tag">{categoryLabels[item.category] || item.category}</span><span className="tag safety-tag">Safety: {item.toxicity || 'uncertain'}</span>{item.should_filter && <span className="tag tag-warning"><ShieldCheck size={11}/> Review suggestion</span>}</div></div><p className="comment-text">{item.original_text}</p>{item.useful_feedback && <div className="feedback-box"><div className="feedback-label"><Lightbulb size={13}/> USEFUL SIGNAL PRESERVED</div><p>{item.useful_feedback}</p>{item.safe_rewrite && <button className="rewrite-toggle" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Hide' : 'Show'} respectful rewrite</button>}{showOriginal && item.safe_rewrite && <div className="rewrite-text">“{item.safe_rewrite}”</div>}</div>}{item.suggested_reply && <Draft initial={item.suggested_reply} label="Suggested reply · edit before copying"/>}{item.explanation && <div className="comment-explanation">{item.explanation}</div>}</div></article>;
+  return <article className={`comment-card ${item.should_filter ? 'flagged' : ''}`}><div className="comment-body">{hide}<div className="comment-meta"><strong>{item.author || 'Comment ' + item.position}</strong>{item.like_count != null && <span>{item.like_count} likes</span>}<div className="tag-group"><span className={`tag sentiment-${item.sentiment}`}>{item.sentiment}</span><span className="tag category-tag">{categoryLabels[item.category] || item.category}</span><span className="tag safety-tag">Safety: {item.toxicity || 'uncertain'}</span>{item.should_filter && <span className="tag tag-warning"><ShieldCheck size={11}/> Review suggestion</span>}</div></div><p className="comment-text">{item.original_text}</p>{item.useful_feedback && <div className="feedback-box"><div className="feedback-label"><Lightbulb size={13}/> USEFUL SIGNAL PRESERVED</div><p>{item.useful_feedback}</p>{item.safe_rewrite && <button className="rewrite-toggle" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Hide' : 'Show'} respectful rewrite</button>}{showOriginal && item.safe_rewrite && <div className="rewrite-text">“{item.safe_rewrite}”</div>}</div>}{item.suggested_reply && <Draft initial={item.suggested_reply} label="Suggested reply · edit before copying"/>}{item.explanation && <div className="comment-explanation">{item.explanation}</div>}</div></article>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
