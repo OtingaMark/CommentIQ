@@ -15,6 +15,8 @@ Use this list during implementation and before recording the hackathon demo.
 - [ ] Sample data is clearly labelled and never presented as a connected account.
 - [ ] Counts match the loaded dataset and active filters.
 - [ ] Critical feedback is easy to find and is not grouped with abuse by default.
+- [ ] Creators can choose positive-first, summaries-only, negative-first, and all-comment views; hidden original wording stays hidden in summary views.
+- [ ] Emoji are treated as contextual tone cues, not proof of abuse.
 - [ ] Each safety flag includes a concise reason and uncertainty language.
 - [ ] Useful feedback inside a hostile comment is retained.
 - [ ] Review actions clearly state whether they affect only CommentIQ or the source platform.

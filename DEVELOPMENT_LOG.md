@@ -41,3 +41,13 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 
 - Removed the CSV-import fallback claim from the YouTube-not-configured response; CSV import is not implemented.
 - Added a regression test for the missing-key response.
+
+## 22 December 2026 — Safer comment reading and emoji cues
+
+- Added positive-first, summaries-only, negative-first, and all-comment views; summaries omit original comment wording and keep sentiment distinct from safety labels.
+- Made sidebar destinations open their corresponding view, added backend-unavailable guidance with an analysis retry, and kept prior analysis visible while retrying.
+- Updated demo analysis to recognize selected positive, negative, and ambiguous emoji cues without treating emoji alone as toxicity; clarified emoji context for Gemini.
+- Backend tests: `python -m pytest -q` from `backend/` — 5 passed (one Starlette/httpx deprecation warning).
+- Frontend tests: `npm test` from `frontend/` — 3 passed.
+- Frontend production build: `npm run build` from `frontend/` — passed.
+- Browser check: sample analysis completed; positive-first, summaries-only, negative-first, and Audience questions navigation responded as intended.

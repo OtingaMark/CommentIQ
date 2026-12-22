@@ -17,7 +17,7 @@ Adult professional content creators, YouTubers, channel managers, and small publ
 1. Choose a YouTube video or paste a small set of comments.
 2. See the source and number of comments being imported.
 3. Run analysis and see whether the result came from a real AI provider or the clearly labelled local demo mode.
-4. Review a comment list with search and filters.
+4. Choose whether to read positive comments first, see summaries only, focus on negative comments, or view all original comments.
 5. Open any flagged comment to see the original text, category, safety reason, uncertainty, and any extracted useful feedback.
 6. Review recurring questions and content opportunities grounded in comments actually loaded.
 7. Edit/copy a suggested reply. The MVP never publishes it automatically.
@@ -34,6 +34,8 @@ These are not interchangeable. A negative comment can be helpful. Profanity with
 ## Human-review policy
 
 - Keep the original comment visible and preserve context.
+- Let creators choose whether original negative comments are shown; summary views must not reveal their original wording.
+- Explain that emoji can signal tone but, by itself, does not establish intent or toxicity.
 - Explain the reason for each review suggestion.
 - Show uncertainty; avoid false precision.
 - If a comment combines abuse with a useful point, preserve the useful point separately without excusing the abuse.
@@ -52,6 +54,8 @@ Build a practical creator workspace, not a generic AI showcase. Prioritise comme
 - A user can analyse a bounded set of comments.
 - Sentiment, intent, and toxicity are represented independently.
 - Constructive criticism remains accessible even when negative.
+- Positive-first and summary-only views hide negative original wording while preserving grounded summaries; creators can opt into reading negative originals.
+- Emoji-only and ambiguous emoji cues do not, on their own, trigger toxicity or a review recommendation.
 - Profanity alone does not trigger a strong toxicity flag.
 - Abuse-plus-feedback preserves the useful point.
 - Every model result maps to a submitted comment; missing/duplicate/unknown IDs are handled safely.

@@ -15,6 +15,7 @@ This repository is the new work being built for ForgeHacks December 2026. The pr
 - Explicit local demo heuristic mode when no Gemini key is configured (labelled as demo mode, not represented as AI).
 - YouTube public comment import using the YouTube Data API v3.
 - Pasted comment import for quick testing.
+- Comment-reading controls for positive-first, summary-only, negative-first, or all-original views.
 - Toxicity handling that distinguishes harmful attacks from negative or constructive criticism.
 - Extraction of useful feedback from abusive comments, with a respectful rewrite suggestion.
 - Suggested replies and actionable content ideas.
