@@ -6,3 +6,7 @@ node_modules/
 dist/
 .DS_Store
 *.pyc
+
+# Unrelated local projects from the original repository import
+/Commonwealth-Simulation/
+/my-portfolio/

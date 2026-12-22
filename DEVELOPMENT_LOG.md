@@ -51,3 +51,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Frontend tests: `npm test` from `frontend/` — 3 passed.
 - Frontend production build: `npm run build` from `frontend/` — passed.
 - Browser check: sample analysis completed; positive-first, summaries-only, negative-first, and Audience questions navigation responded as intended.
+
+## 22 December 2026 — Repository reconciliation
+
+- Used `git rm --cached` to untrack the three unrelated Git links and the seed JSON file introduced in `fdd18f6`. Added root-specific ignore rules for both unrelated project directories.
+- Verified all three directories still exist and the local JSON file's SHA-256 hash is unchanged. `git check-ignore` matched all four paths. The staged diff for backend, frontend and docs was empty.
+- Earlier commits retain the original entries. No application code changed.
