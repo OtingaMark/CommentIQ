@@ -116,3 +116,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Replaced the residual catch-all with numbered wording matches and individual abstentions. Kept existing named buckets, original evidence and classification unchanged.
 - 12 provisional synthetic pairs in test_topics.py. Old residual bucket TP/FP/FN 5/5/0, candidate 3/0/2. Missed spelling variation and paraphrase. No human labels available yet.
 - 96 backend tests passed (three warnings), 20 frontend tests passed and Vite production build passed.
+
+## 22 December 2026 — Interactive creator checks
+
+- Split access-screen rendering from the tested workspace. Playwright runs real Chrome on Vite and FastAPI with provider keys disabled, synthetic content and mocked Gemini failure. Browser setup initially hit sandbox resolution and loopback restrictions. Serving the fixture via Vite and locating the exact finding heading resolved setup and ambiguous selectors.
+- Frontend npm.cmd run test:e2e -- --reporter=list --timeout=12000 passed 12/12 in 14.6s. A–F at both sizes cover G. The access screen rendered separately without automated age attestation. No live Gemini or YouTube verification.
+- Backend .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short passed 96 with two deprecations and one experimental SDK warning. Frontend npm.cmd test passed 20 and npm.cmd run build passed in 3.26s. No dedicated lint or type-check scripts. npm.cmd audit --audit-level=high --fetch-retries=0 reported zero vulnerabilities. Backend .\.venv\Scripts\python.exe -m pip check found no broken requirements, which checks compatibility only.

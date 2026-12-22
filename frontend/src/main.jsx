@@ -25,6 +25,12 @@ const samples = [
 ];
 
 function App() {
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  if (!ageConfirmed) return <div className="age-gate"><div className="age-card"><div className="brand-mark age-mark"><Activity size={20}/></div><div className="eyebrow"><ShieldCheck size={14}/> RESPONSIBLE ACCESS</div><h2>Built for adult professional creators.</h2><p>CommentIQ's AI-powered workspace is intended for people aged 18 or older using it for professional or business creator work.</p><button className="primary-button" onClick={() => setAgeConfirmed(true)}><Check size={15}/> I am 18+ and using this professionally</button><small>For this demo, use public or synthetic comments only. Do not submit sensitive, confidential or personal information through an unpaid AI API key.</small><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a></div></div>;
+  return <Workspace/>;
+}
+
+export function Workspace() {
   const [comments, setComments] = useState(samples);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +42,6 @@ function App() {
   const [source, setSource] = useState('Synthetic sample comments');
   const [videoUrl, setVideoUrl] = useState('');
   const [paste, setPaste] = useState('');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
 
   const analyses = result?.analyses || [];
   const counts = useMemo(() => analysisCounts(analyses), [analyses]);
@@ -133,7 +138,6 @@ function App() {
     catch (e) { setImportError(e.message); }
   }
 
-  if (!ageConfirmed) return <div className="age-gate"><div className="age-card"><div className="brand-mark age-mark"><Activity size={20}/></div><div className="eyebrow"><ShieldCheck size={14}/> RESPONSIBLE ACCESS</div><h2>Built for adult professional creators.</h2><p>CommentIQ's AI-powered workspace is intended for people aged 18 or older using it for professional or business creator work.</p><button className="primary-button" onClick={() => setAgeConfirmed(true)}><Check size={15}/> I am 18+ and using this professionally</button><small>For this demo, use public or synthetic comments only. Do not submit sensitive, confidential or personal information through an unpaid AI API key.</small><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a></div></div>;
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -280,4 +284,5 @@ function CommentCard({ item }) {
   return <article className={`comment-card ${item.should_filter ? 'flagged' : ''}`}><div className="comment-body">{hide}<div className="comment-meta"><strong>{item.author || 'Comment ' + item.position}</strong>{item.like_count != null && <span>{item.like_count} likes</span>}<div className="tag-group"><span className={`tag sentiment-${item.sentiment}`}>{item.sentiment}</span><span className="tag category-tag">{categoryLabels[item.category] || item.category}</span><span className="tag safety-tag">Safety: {item.toxicity || 'uncertain'}</span>{item.should_filter && <span className="tag tag-warning"><ShieldCheck size={11}/> Review suggestion</span>}</div></div><p className="comment-text">{item.original_text}</p>{item.useful_feedback && <div className="feedback-box"><div className="feedback-label"><Lightbulb size={13}/> USEFUL SIGNAL PRESERVED</div><p>{item.useful_feedback}</p>{item.safe_rewrite && <button className="rewrite-toggle" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Hide' : 'Show'} respectful rewrite</button>}{showOriginal && item.safe_rewrite && <div className="rewrite-text">“{item.safe_rewrite}”</div>}</div>}{item.suggested_reply && <Draft initial={item.suggested_reply} label="Suggested reply · edit before copying"/>}{item.explanation && <div className="comment-explanation">{item.explanation}</div>}</div></article>;
 }
 
-createRoot(document.getElementById('root')).render(<App/>);
+const root = document.getElementById('root');
+if (root) createRoot(root).render(<App/>);
