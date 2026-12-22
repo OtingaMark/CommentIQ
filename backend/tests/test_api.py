@@ -42,10 +42,10 @@ def test_demo_uses_emoji_as_tone_not_toxicity_and_preserves_praise(monkeypatch):
     assert items["frustrated"]["sentiment"] == "negative"
     assert items["frustrated"]["toxicity"] == "none"
     assert items["frustrated"]["should_filter"] is False
-    assert items["ambiguous"]["sentiment"] == "mixed"
-    assert items["ambiguous"]["confidence"] < 0.5
-    assert items["ambiguous"]["toxicity"] == "none"
-    assert items["ambiguous"]["should_filter"] is False
+    assert items["ambiguous"]["status"] == "unresolved"
+    assert items["ambiguous"]["confidence"] is None
+    assert items["ambiguous"]["toxicity"] is None
+    assert items["ambiguous"]["should_filter"] is None
     assert items["praise"]["category"] == "praise"
     assert items["mixed"]["sentiment"] == "mixed"
     assert items["mixed"]["category"] == "constructive_criticism"

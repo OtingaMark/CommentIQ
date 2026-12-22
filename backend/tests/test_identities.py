@@ -19,7 +19,9 @@ def test_ids_are_repeatable_and_reserve_later_explicit_values(monkeypatch):
     ]
     for _ in range(2):
         data = client.post("/api/analyze", json={"comments": comments}).json()
-        assert data["total_comments"] == len(comments)
+        assert data["submitted_count"] == len(comments)
+        assert data["total_comments"] == 1
+        assert data["unresolved_count"] == 5
         assert [row["id"] for row in data["analyses"]] == ["2", "4", "5", "1", "3", "demo-1"]
         assert [row["original_text"] for row in data["analyses"]] == [c["text"] for c in comments]
 
@@ -61,7 +63,7 @@ def test_provider_identity_mapping(monkeypatch, ids):
         dict(results=results, insights=[], content_ideas=[]))))
     monkeypatch.setattr("app.analyzer.GEMINI_API_KEY", "test")
     monkeypatch.setattr(genai, "Client", lambda **kwargs: SimpleNamespace(interactions=SimpleNamespace(create=create)))
-    comments = [{"text": "A"}, {"id": "1", "text": "B"}]
+    comments = [{"text": "First comment"}, {"id": "1", "text": "Second comment"}]
     response = client.post("/api/analyze", json={"comments": comments})
     assert response.status_code == 200
     payload = json.loads(create.call_args.kwargs["input"].split("\n", 1)[1])
@@ -71,7 +73,7 @@ def test_provider_identity_mapping(monkeypatch, ids):
         assert [r["status"] for r in rows] == ["unresolved", "classified"]
     else:
         assert [(r["id"], r["original_text"], r["explanation"]) for r in rows] == [
-            ("2", "A", "Result 2"), ("1", "B", "Result 1")]
+            ("2", "First comment", "Result 2"), ("1", "Second comment", "Result 1")]
 
 
 def result(key, **changes):
@@ -89,12 +91,14 @@ def send(monkeypatch):
     monkeypatch.setattr(genai, "Client", client_mock)
     create = client_mock.return_value.interactions.create
 
-    def post(output):
+    def post(output, last=None):
         if isinstance(output, Exception):
             create.side_effect = output
         else:
             create.return_value.output_text = output
-        comments = [{"id": key, "text": f"  private fixture {key}  "} for key in "abc"]
+        comments = [{"id": key, "text": f"  private fixture comment {key}  "} for key in "abc"]
+        if last:
+            comments[-1]["text"] = last
         return client.post("/api/analyze", json={"comments": comments})
     return post
 
@@ -122,7 +126,7 @@ def test_reconcile(send, rows, statuses, reason):
     assert data["insights"] == ([] if reason else ["Observation"])
     assert [row["id"] for row in data["analyses"]] == list("abc")
     for row, status in zip(data["analyses"], statuses):
-        assert row["original_text"] == f"  private fixture {row['id']}  "
+        assert row["original_text"] == f"  private fixture comment {row['id']}  "
         if status == "c":
             assert row["status"] == "classified"
         else:
@@ -137,7 +141,7 @@ def test_mixed_results(send):
     rows = [result("c", category="spam", should_filter=True), result("a"), result("b"),
             result("b", should_filter=True), result("unknown", should_filter=True),
             None, {}, result([]), result(" a"), result(1), result("")]
-    data = send(batch(rows)).json()
+    data = send(batch(rows), last="Subscribe to my channel").json()
     assert (data["total_comments"], data["filtered_count"], data["unresolved_count"]) == (2, 1, 1)
     assert "malformed IDs ignored: 6" in data["warnings"][0]
     assert "unexpected IDs ignored: 1" in data["warnings"][1]

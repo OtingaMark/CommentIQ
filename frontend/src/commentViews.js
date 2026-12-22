@@ -45,7 +45,7 @@ export function getCommentPresentation(rows, mode, filter = 'all', query = '') {
   const comments = originals.filter(item => {
     const unresolved = item.status === 'unresolved';
     if (unresolved && !showReview) return false;
-    const labels = unresolved ? 'unresolved' : item.category + ' ' + item.sentiment;
+    const labels = unresolved ? 'unresolved ' + item.explanation : item.category + ' ' + item.sentiment;
     if (!(item.original_text + ' ' + labels).toLowerCase().includes(query.toLowerCase())) return false;
     if (filter === 'filtered') return unresolved || item.should_filter;
     if (filter === 'feedback') return item.category === 'constructive_criticism' || item.useful_feedback;

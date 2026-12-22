@@ -91,11 +91,17 @@ Invalid batches return HTTP 422 with a message in `detail`. Successful responses
 
 ### Analysis results for English comments
 
+This release supports English only. Use English comments, including informal wording and common abbreviations. The local checks look for English cues, mixed-language markers and ambiguous expressions. Gemini is also asked to abstain on uncertain language or meaning. There is no translation service. With Gemini configured, the submitted batch goes to Google before local response checks.
+
+These checks are approximate. They can miss mixed-language text or decline valid English, especially short comments, names with accents, dialect, specialised vocabulary and unusual spellings. Swahili, Sheng and other languages are outside this release. Review the original when a result is unresolved. Clear emoji reactions can suggest tone only. Ambiguous reactions need context.
+
+Local demo rules use wording and punctuation, including direct targeting and specific feedback cues. Their confidence values indicate relative uncertainty and are not calibrated probabilities. Gemini text results below 0.5 confidence or with conflicting safety evidence require manual interpretation. A comment can be critical without a review flag. When a hostile comment contains a recognised issue such as low volume, the rewrite addresses that issue alone.
+
 Check each analysis row's `status` before reading its labels. A `classified` row contains suggestions for creator review. An `unresolved` row keeps the original ID and text with a manual-review explanation. Its sentiment, category, toxicity, filtering recommendation and confidence are null. Missing, duplicate or invalid matching records leave only that comment unresolved.
 
 `submitted_count` is the number of rows. `total_comments` counts classified rows only, so adding `unresolved_count` gives the submitted count. `filtered_count` includes only classified rows with a review flag. Community care also lists unresolved comments separately from flagged suggestions. Protected reading modes show unresolved explanations without displaying their originals.
 
-Check `warnings` for reconciliation issues including malformed or unexpected IDs. The dashboard withholds batch insights and ideas when the response is unreliable. If no usable classifications remain, the API returns HTTP 502. Retry analysis using the same comments. Live Gemini behaviour for partial responses remains unverified.
+Check `warnings` for reconciliation issues including malformed or unexpected IDs. Gemini batch insights and ideas are withheld when the response is unreliable. An entirely unresolved batch can return HTTP 200 when the comments require interpretation. An unusable provider response without a valid assessment or abstention returns a retryable HTTP 502. Live Gemini behaviour remains unverified.
 
 ### Backend tests
 

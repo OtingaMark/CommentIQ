@@ -69,3 +69,10 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Matched validated IDs in submission order. Kept usable rows, marked missing, ambiguous and malformed matches unresolved and reported ignored records. Withheld unreliable batch insights. Returned safe retry guidance when no classification survived.
 - Updated dashboard totals, review filtering and protected reading modes. Unresolved rows have no sentiment, safety label, confidence or filtering recommendation.
 - Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 47 tests with two dependency deprecation warnings. Frontend `npm.cmd test` passed 8 tests and `npm.cmd run build` passed. A mocked Gemini response went through FastAPI TestClient and React static rendering for all four modes. No live Gemini or interactive browser test ran.
+
+## 22 December 2026 — Feature 1.3, classification integrity and English scope
+
+- Added local English and ambiguity checks, Gemini abstentions and checks for conflicting labels. Preserved unresolved originals and excluded them from classification totals. Demo rules distinguish direct attacks, criticism, sarcasm, requests and promotional wording. Recognised feedback drives specific rewrites.
+- Added a synthetic corpus shared by local and mocked Gemini tests. The first run caught a conflicting emoji cue and a stale identity-test count. Corrected both and added coverage for negation, contradictory provider suggestions and all-unresolved searches.
+- Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 61 tests with two dependency deprecation warnings. Frontend `npm.cmd test` passed 9 tests. `npm.cmd run build` passed. A mocked FastAPI response rendered through React in all four modes with the unsupported original hidden in protected views.
+- English detection and wording checks are heuristic. No translation, live Gemini evaluation or interactive browser session was used.

@@ -25,6 +25,8 @@ Adult professional content creators, YouTubers, channel managers, and small publ
 
 ## Separate classification dimensions
 
+The current release analyses English only. Mixed, unsupported or uncertain language and insufficient context require an unresolved result with the original text and a reason. Processing status is separate from classification. Unresolved rows have null classification fields and do not contribute to sentiment or filtering counts.
+
 - **Sentiment:** positive, neutral, negative, mixed, or uncertain.
 - **Intent:** praise, question, constructive criticism, content request, discussion, spam, or other.
 - **Safety signals:** targeted harassment, threats, identity-based abuse, sexual harassment, profanity, spam, none, or uncertain.

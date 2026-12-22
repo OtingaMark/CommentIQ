@@ -45,6 +45,21 @@ const unresolved = {
 };
 const partial = [analyses[0], unresolved, ...analyses.slice(1)];
 
+test('all-unresolved import stays accessible without classifying unknown language', () => {
+  const row = { ...unresolved, explanation: 'Reliable English-language analysis is unavailable.' };
+  assert.deepEqual(analysisCounts([row]), {total: 0, unresolved: 1, positive: 0, questions: 0, filtered: 0});
+  for (const filter of ['all', 'filtered']) {
+    assert.deepEqual(getCommentPresentation([row], 'all', filter, 'English').comments, [row]);
+  }
+  for (const mode of ['positive', 'negative', 'summary']) {
+    const view = getCommentPresentation([row], mode, 'all', 'hidden');
+    assert.deepEqual(view.comments, []);
+    assert.deepEqual(view.summaries, []);
+    assert.deepEqual(view.pending, [{position: 1, explanation: row.explanation}]);
+    assert.equal(JSON.stringify(view).includes(row.original_text), false);
+  }
+});
+
 for (const mode of ['positive', 'negative', 'summary']) {
   test(mode + ' keeps unresolved explanations separate and hides originals', () => {
     const view = getCommentPresentation(partial, mode);
