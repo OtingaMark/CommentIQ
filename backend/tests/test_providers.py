@@ -100,8 +100,24 @@ def test_gemini_controls(monkeypatch, code, expected):
     error = RuntimeError("sensitive") if code else TimeoutError("sensitive")
     error.status_code = code
     create.side_effect = error
-    response = client.post("/api/analyze", json={"comments": comments})
+    response = client.post("/api/analyze", json={"comments": comments, "local_only": False})
     assert response.status_code == expected and "sensitive" not in response.text
     args = create.call_args.kwargs
     assert args["timeout"] == 30 and args["store"] is False
     assert "private author" not in args["input"] and "451" not in args["input"]
+
+
+def test_opt_in_required_even_with_key(monkeypatch):
+    from google import genai
+    provider = Mock()
+    monkeypatch.setattr(genai, "Client", provider)
+    monkeypatch.setattr("app.analyzer.GEMINI_API_KEY", "mock")
+    payload = {"comments": [{"text": "Great tutorial"}]}
+    assert client.get("/api/health").json()["analysis_contract"] == 2
+    assert client.post("/api/analyze", json=payload).json()["provider"] == "demo_rules"
+    for mode in [None, 0, "false"]:
+        assert client.post("/api/analyze", json=dict(payload, local_only=mode)).status_code == 422
+    monkeypatch.setattr("app.analyzer.GEMINI_API_KEY", "")
+    response = client.post("/api/analyze", json=dict(payload, local_only=False))
+    assert response.status_code == 503 and "not configured" in response.json()["detail"]
+    provider.assert_not_called()

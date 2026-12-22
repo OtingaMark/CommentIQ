@@ -72,8 +72,10 @@ def _demo_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
 
 
 def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
-    if request.local_only or not GEMINI_API_KEY:
+    if request.local_only:
         return _demo_analyze(request)
+    if not GEMINI_API_KEY:
+        raise HTTPException(503, "Gemini is not configured. Choose local rules or configure Gemini on the backend.")
 
     try:
         from google import genai

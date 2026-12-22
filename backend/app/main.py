@@ -31,7 +31,7 @@ async def validation_error(request, exc):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "CommentIQ API"}
+    return {"status": "ok", "service": "CommentIQ API", "analysis_contract": 2}
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze(payload: AnalyzeRequest):

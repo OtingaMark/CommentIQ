@@ -20,7 +20,7 @@ class CommentInput(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     comments: list[CommentInput] = Field(min_length=1, max_length=MAX_COMMENTS_PER_REQUEST)
-    local_only: bool = Field(default=False, strict=True)
+    local_only: bool = Field(default=True, strict=True)
 
     @field_validator("comments")
     @classmethod

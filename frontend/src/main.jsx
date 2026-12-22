@@ -4,7 +4,7 @@ import { Activity, BarChart3, Check, CircleHelp, Heart, Lightbulb, MessageCircle
 import { analysisCounts, getCommentPresentation } from './commentViews.js';
 import Draft from './Draft.jsx';
 import Briefing from './Briefing.jsx';
-import { bindAnalysis, parsePaste, reviewRows } from './workspace.js';
+import { analysisRequest, bindAnalysis, checkBackend, parsePaste, reviewRows } from './workspace.js';
 import './styles.css';
 import './briefing.css';
 
@@ -31,7 +31,7 @@ function App() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [viewMode, setViewMode] = useState('summary');
-  const [retryItems, setRetryItems] = useState(null);
+  const [retryLocal, setRetryLocal] = useState(null);
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('Synthetic sample comments');
   const [videoUrl, setVideoUrl] = useState('');
@@ -63,7 +63,7 @@ function App() {
     cancel();
     setComments(items); setSource(name); setWarnings(notices);
     setLocalOnly(true);
-    setResult(null); setDecisions({}); setError(''); setRetryItems(null);
+    setResult(null); setDecisions({}); setError(''); setRetryLocal(null);
     setFilter('all'); setViewMode('summary'); setQuery('');
     setVideoUrl(''); setPaste(''); setImportError('');
     dialog.current?.close();
@@ -78,6 +78,7 @@ function App() {
     const timer = setTimeout(() => controller.abort(), kind === 'import' ? 90000 : 45000);
     try {
       const path = kind === 'import' ? '/api/youtube/import' : '/api/analyze';
+      if (kind !== 'import') await checkBackend(API, controller.signal);
       const response = await fetch(API + path, { method: 'POST', signal: controller.signal,
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await response.json().catch(() => null);
@@ -98,12 +99,13 @@ function App() {
 
   function analyze() {
     if (Object.keys(decisions).length && !window.confirm('A successful new analysis will clear these decisions. Continue?')) return;
-    setRetryItems(comments);
+    const payload = analysisRequest(comments, localOnly);
+    setRetryLocal(localOnly);
     setLocalOnly(true);
-    run('analysis', {comments, local_only: localOnly}, data => {
-      setResult(bindAnalysis(data, comments)); setDecisions({});
+    run(localOnly ? 'local' : 'gemini', payload, data => {
+      setResult(bindAnalysis(data, comments, payload.local_only)); setDecisions({});
       setRevision(old => old + 1);
-      setRetryItems(null);
+      setRetryLocal(null);
       setViewMode('summary'); setFilter('all'); setQuery('');
     });
   }
@@ -156,19 +158,23 @@ function App() {
         <p className="scope-note">English comments only. Mixed or unclear wording may need your review.
           Local rules keep analysis on this backend. Optional Gemini processing sends comment IDs and text to Google.</p>
         <label className="provider-choice"><input type="checkbox" disabled={Boolean(busy)} checked={!localOnly}
-          onChange={e => setLocalOnly(!e.target.checked)}/> Allow Gemini for the next analysis if configured</label>
+          onChange={e => setLocalOnly(!e.target.checked)}/> Use Gemini once · send IDs and text to Google</label>
+        <p role="status">{busy === 'gemini' ? 'Requesting Gemini analysis…' :
+          busy === 'local' ? 'Applying local rules…' :
+          localOnly ? 'Next analysis · Local rules only' : 'Next analysis · Gemini (Google)'}</p>
+        {error && retryLocal === false && <p>Gemini did not complete. Select Gemini again to retry, or choose local analysis.</p>}
         {warnings.map(warning => <p key={warning} className="analysis-warning" role="status">{warning}</p>)}
         <section className="source-strip"><div className="source-left"><div className="source-icon"><Youtube size={18}/></div><div><strong>{source}</strong><small>{comments.length} {comments.length === 1 ? 'comment' : 'comments'} ready for analysis</small></div></div><div className="source-actions"><button className="text-button" disabled={Boolean(busy)} onClick={() => {
           if (!Object.keys(decisions).length || window.confirm('Load the sample and clear your decisions?'))
             replaceBatch(samples, 'Synthetic sample comments');
-        }}><RefreshCw size={14}/> Load sample</button><button className="analyze-button" onClick={() => analyze()} disabled={Boolean(busy) || !comments.length}>{busy === 'analysis' ? <><span className="spinner"/> Analysing</> : <><Sparkles size={15}/> Analyse comments</>}</button></div></section>
-        {error && <div className="error-banner" role="alert"><AlertTriangle size={16}/><span>{error}</span>{retryItems && <button className="retry-button" onClick={() => analyze()} disabled={Boolean(busy)}>Try again</button>}<button aria-label="Dismiss error" onClick={() => { setError(''); setRetryItems(null); }}><X size={15}/></button></div>}
+        }}><RefreshCw size={14}/> Load sample</button><button className="analyze-button" onClick={() => analyze()} disabled={Boolean(busy) || !comments.length}>{busy && busy !== 'import' ? <><span className="spinner"/> Analysing</> : <><Sparkles size={15}/> Analyse comments</>}</button></div></section>
+        {error && <div className="error-banner" role="alert"><AlertTriangle size={16}/><span>{error}</span>{retryLocal && localOnly && <button className="retry-button" onClick={() => analyze()} disabled={Boolean(busy)}>Retry locally</button>}<button aria-label="Dismiss error" onClick={() => { setError(''); setRetryLocal(null); }}><X size={15}/></button></div>}
 
         {!result ? <section className="empty-state">
           <h2>Start with a protected briefing</h2>
           <p>Review possible issues, questions and requests before revealing any original comments.</p>
           <button className="primary-button" onClick={analyze} disabled={Boolean(busy)}>
-            <Play size={15}/> {busy === 'analysis' ? 'Analysing…' : 'Prepare briefing'}
+            <Play size={15}/> {busy && busy !== 'import' ? 'Analysing…' : 'Prepare briefing'}
           </button>
         </section> : <>
           <section className="metric-grid">

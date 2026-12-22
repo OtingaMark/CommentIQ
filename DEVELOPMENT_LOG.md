@@ -94,3 +94,8 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 
 - Updated README, product specification and architecture. Added docs/SPRINT_HANDOVER.md covering competitors, data retention and permissions, the MVP, future memory and discovery work, manual checks and remaining release risks.
 - Reviewed the documentation diff and verified the pre-existing untracked strategy draft still has its initial SHA-256 hash. No live processing, persistence or approval is claimed.
+
+## 22 December 2026 — Explicit provider selection
+
+- Reproduced missing-key fallback and unsafe omitted API mode on 757f518. React captured the current selection correctly. Now the request is constructed explicitly before reset, the API defaults to local, missing Gemini returns 503 and the dashboard checks contract version and returned provider. Preserved the untracked strategy draft.
+- Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 85 tests (two dependency warnings). Frontend `npm.cmd test` passed 18, `npm.cmd run build` passed. Provider tests use mocks.

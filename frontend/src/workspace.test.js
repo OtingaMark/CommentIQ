@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePaste, bindAnalysis, decisionKey, selectFindings, updateDecision, reviewRows, copyDraft } from './workspace.js';
 import { getCommentPresentation } from './commentViews.js';
+import { analysisRequest, checkBackend } from './workspace.js';
 
 const comments = parsePaste('  Great!  \n\nPlease cover API authentication');
 const analyses = comments.map((item, i) => ({
@@ -10,6 +11,17 @@ const analyses = comments.map((item, i) => ({
 }));
 const group = {key: 'auth', evidence_ids: ['pasted-2']};
 const data = {analyses, findings: [group], provider: 'demo_rules'};
+
+test('one-shot provider selection, metadata minimisation and provider mismatch', async () => {
+  const request = analysisRequest([{...comments[0], author: 'private'}], false);
+  assert.deepEqual(request, {comments: [comments[0]], local_only: false});
+  assert.equal(analysisRequest(comments).local_only, true);
+  assert.equal(analysisRequest(comments, null).local_only, true);
+  assert.throws(() => bindAnalysis(data, comments, false), /provider/);
+  const health = version => async () => ({ok: true, json: async () => ({analysis_contract: version})});
+  await assert.rejects(checkBackend('', undefined, health(1)), /No comments submitted/);
+  await checkBackend('', undefined, health(2));
+});
 
 test('only a nonblank edited draft is copied and failures offer a manual fallback', async () => {
   const writes = [];

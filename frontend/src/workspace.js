@@ -5,7 +5,22 @@ export function parsePaste(value) {
   return lines.map((text, index) => ({ id: 'pasted-' + (index + 1), text }));
 }
 
-export function bindAnalysis(data, comments) {
+export function analysisRequest(comments, localOnly = true) {
+  return {comments: comments.map(({id, text}) => ({id, text})), local_only: localOnly !== false};
+}
+
+export async function checkBackend(api, signal, request = fetch) {
+  const response = await request(api + '/api/health', {signal, cache: 'no-store'});
+  const health = response.ok && await response.json().catch(() => null);
+  if (health?.analysis_contract !== 2) {
+    throw new Error('Incompatible backend. Stop duplicate servers and restart CommentIQ. No comments submitted.');
+  }
+}
+
+export function bindAnalysis(data, comments, localOnly = true) {
+  if (data?.provider !== (localOnly ? 'demo_rules' : 'gemini')) {
+    throw new Error('Unexpected analysis provider. Check the backend before retrying.');
+  }
   const rows = data?.analyses;
   if (!Array.isArray(rows) || rows.length !== comments.length ||
       !Array.isArray(data.findings) || !['gemini', 'demo_rules'].includes(data.provider)) {

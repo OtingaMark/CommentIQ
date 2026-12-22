@@ -52,7 +52,7 @@ def analyze(monkeypatch, texts, results=None, insights=None):
         provider.return_value.interactions.create.return_value.output_text = json.dumps(
             dict(results=results, insights=insights or [], content_ideas=[]))
     comments = [{"id": str(i), "text": text} for i, text in enumerate(texts)]
-    response = client.post("/api/analyze", json={"comments": comments})
+    response = client.post("/api/analyze", json={"comments": comments, "local_only": results is None})
     assert response.status_code == 200
     data = response.json()
     assert [row["original_text"] for row in data["analyses"]] == texts

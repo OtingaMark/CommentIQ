@@ -64,7 +64,7 @@ def test_provider_identity_mapping(monkeypatch, ids):
     monkeypatch.setattr("app.analyzer.GEMINI_API_KEY", "test")
     monkeypatch.setattr(genai, "Client", lambda **kwargs: SimpleNamespace(interactions=SimpleNamespace(create=create)))
     comments = [{"text": "First comment"}, {"id": "1", "text": "Second comment"}]
-    response = client.post("/api/analyze", json={"comments": comments})
+    response = client.post("/api/analyze", json={"comments": comments, "local_only": False})
     assert response.status_code == 200
     payload = json.loads(create.call_args.kwargs["input"].split("\n", 1)[1])
     assert [row["id"] for row in payload] == ["2", "1"]
@@ -99,7 +99,7 @@ def send(monkeypatch):
         comments = [{"id": key, "text": f"  private fixture comment {key}  "} for key in "abc"]
         if last:
             comments[-1]["text"] = last
-        return client.post("/api/analyze", json={"comments": comments})
+        return client.post("/api/analyze", json={"comments": comments, "local_only": False})
     return post
 
 
