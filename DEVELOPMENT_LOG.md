@@ -63,3 +63,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Centralised analysis ID assignment, reserved supplied IDs before generating missing ones and rejected invalid batches without echoing submitted text. Preserved original text and input order in successful responses. Duplicate or missing Gemini records currently fail the batch pending partial recovery in 1.2.
 - Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 25 tests with two dependency deprecation warnings. Gemini was mocked.
 - Frontend `npm.cmd test` passed 3 tests. `npm.cmd run build` passed. A FastAPI TestClient response piped to Node verified repeated text, ID collisions and totals across all four reading modes. Browser interaction beyond the adult confirmation was not tested. No lint or type-check scripts are configured.
+
+## 22 December 2026 — Feature 1.2, Gemini reconciliation
+
+- Matched validated IDs in submission order. Kept usable rows, marked missing, ambiguous and malformed matches unresolved and reported ignored records. Withheld unreliable batch insights. Returned safe retry guidance when no classification survived.
+- Updated dashboard totals, review filtering and protected reading modes. Unresolved rows have no sentiment, safety label, confidence or filtering recommendation.
+- Backend `.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short` passed 47 tests with two dependency deprecation warnings. Frontend `npm.cmd test` passed 8 tests and `npm.cmd run build` passed. A mocked Gemini response went through FastAPI TestClient and React static rendering for all four modes. No live Gemini or interactive browser test ran.

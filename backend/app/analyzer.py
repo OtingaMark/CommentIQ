@@ -1,6 +1,8 @@
 import json
+from collections import defaultdict
+from fastapi import HTTPException
 from .config import GEMINI_API_KEY, GEMINI_MODEL
-from .schemas import AnalyzeRequest, AnalyzeResponse, CommentAnalysis
+from .schemas import AnalyzeRequest, AnalyzeResponse, CommentAnalysis, UnresolvedComment
 from pydantic import BaseModel, Field
 from typing import Literal
 
@@ -118,7 +120,7 @@ def _demo_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     ideas = ["Consider a follow-up that answers a viewer question."] if any(x.category == "question" for x in analyses) else []
     if any(x.category == "constructive_criticism" for x in analyses):
         ideas.append("Address the clearest recurring improvement request in your next upload.")
-    return AnalyzeResponse(provider="demo_rules", model="local-demo-heuristics", total_comments=len(analyses), filtered_count=filtered, analyses=analyses, insights=insights, content_ideas=ideas, moderation_note="Demo mode uses simple local heuristics, not an AI model. Toxicity flags are review suggestions; comments are never deleted.")
+    return AnalyzeResponse(provider="demo_rules", model="local-demo-heuristics", submitted_count=len(analyses), total_comments=len(analyses), filtered_count=filtered, analyses=analyses, insights=insights, content_ideas=ideas, moderation_note="Demo mode uses simple local heuristics, not an AI model. Toxicity flags are review suggestions; comments are never deleted.")
 
 
 def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
@@ -143,32 +145,78 @@ def analyze_comments(request: AnalyzeRequest) -> AnalyzeResponse:
         },
         generation_config={"temperature": 0.2},
     )
-    raw = GeminiAnalysisOutput.model_validate_json(interaction.output_text or "{}")
-    by_id = {}
-    for item in raw.results:
-        if item.id in by_id:
-            raise ValueError("Duplicate analysis result. Please retry.")
-        by_id[item.id] = item
+    return reconcile(request, interaction.output_text)
+
+
+def reconcile(request: AnalyzeRequest, output: str | None) -> AnalyzeResponse:
+    failure = "Gemini returned no usable classifications. Retry analysis or review the originals manually."
+    try:
+        raw = json.loads(output or "")
+    except (TypeError, ValueError):
+        raise HTTPException(502, failure) from None
+    if not isinstance(raw, dict) or not isinstance(raw.get("results"), list):
+        raise HTTPException(502, failure)
+
+    # Group before validation so a malformed duplicate cannot break a tie.
+    expected = {comment.id for comment in request.comments}
+    groups = defaultdict(list)
+    malformed = unexpected = 0
+    for record in raw["results"]:
+        key = record.get("id") if isinstance(record, dict) else None
+        if (not isinstance(key, str) or not key or len(key) > 256
+                or not key.isprintable() or any(c.isspace() for c in key)):
+            malformed += 1
+        elif key not in expected:
+            unexpected += 1
+        else:
+            groups[key].append(record)
+
     analyses = []
-    for original in request.comments:
-        item = by_id.get(original.id)
-        if item is None:
-            raise ValueError("Incomplete analysis. Please retry.")
-        analyses.append(CommentAnalysis(
-            id=original.id, original_text=original.text,
-            sentiment=item.sentiment,
-            category=item.category,
-            toxicity=item.toxicity,
-            should_filter=item.should_filter,
-            useful_feedback=item.useful_feedback,
-            safe_rewrite=item.safe_rewrite,
-            suggested_reply=item.suggested_reply,
-            explanation=item.explanation,
-            confidence=item.confidence,
+    classified = filtered = 0
+    for comment in request.comments:
+        records = groups[comment.id]
+        if not records:
+            reason = "Gemini returned no matching result."
+        elif len(records) > 1:
+            reason = "Gemini returned multiple results for this comment."
+        else:
+            try:
+                item = GeminiCommentResult.model_validate(records[0], strict=True)
+                if not item.explanation.strip():
+                    raise ValueError("Missing explanation")
+            except ValueError:
+                reason = "Gemini returned an invalid classification."
+            else:
+                analyses.append(CommentAnalysis(original_text=comment.text, **item.model_dump()))
+                classified += 1
+                filtered += int(item.should_filter)
+                continue
+        analyses.append(UnresolvedComment(
+            id=comment.id, original_text=comment.text,
+            explanation=f"{reason} Review the original manually or retry analysis.",
         ))
-    filtered = sum(1 for item in analyses if item.should_filter)
+
+    if not classified:
+        raise HTTPException(502, failure)
+    unresolved = len(analyses) - classified
+    warnings = []
+    if malformed:
+        warnings.append(f"Results with missing or malformed IDs ignored: {malformed}.")
+    if unexpected:
+        warnings.append(f"Results with unexpected IDs ignored: {unexpected}.")
+    if unresolved:
+        warnings.append(f"Comments needing manual review: {unresolved}.")
+    insights, ideas = raw.get("insights"), raw.get("content_ideas")
+    if not all(isinstance(lines, list) and all(isinstance(x, str) for x in lines)
+               for lines in (insights, ideas)):
+        warnings.append("Gemini returned incomplete or invalid batch summaries.")
+    if warnings:
+        # Batch-wide claims cannot be attributed to the verified subset.
+        insights, ideas = [], []
+        warnings.append("Insights and content ideas withheld. Retry analysis for a complete report.")
     return AnalyzeResponse(
-        provider="gemini", model=GEMINI_MODEL, total_comments=len(analyses), filtered_count=filtered,
-        analyses=analyses, insights=raw.insights[:8], content_ideas=raw.content_ideas[:8],
+        provider="gemini", model=GEMINI_MODEL, total_comments=classified, filtered_count=filtered,
+        submitted_count=len(analyses), unresolved_count=unresolved, warnings=warnings,
+        analyses=analyses, insights=insights[:8], content_ideas=ideas[:8],
         moderation_note="AI classifications can be wrong. Review flagged comments before taking moderation action. Negative or critical feedback is not automatically toxic.",
     )

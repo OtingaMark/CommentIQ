@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowUpRight, BarChart3, Check, ChevronDown, CircleHelp, Heart, Lightbulb, MessageCircle, MessageSquareText, Play, RefreshCw, ShieldCheck, Sparkles, Upload, Youtube, AlertTriangle, Search, X } from 'lucide-react';
-import { getCommentPresentation } from './commentViews.js';
+import { analysisCounts, getCommentPresentation } from './commentViews.js';
 import './styles.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -32,25 +32,12 @@ function App() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
 
   const analyses = result?.analyses || [];
-  const counts = useMemo(() => ({
-    total: analyses.length,
-    positive: analyses.filter(x => x.sentiment === 'positive').length,
-    questions: analyses.filter(x => x.category === 'question').length,
-    feedback: analyses.filter(x => x.category === 'constructive_criticism' || x.useful_feedback).length,
-    filtered: analyses.filter(x => x.should_filter).length,
-  }), [analyses]);
+  const counts = useMemo(() => analysisCounts(analyses), [analyses]);
   const presentation = useMemo(
-    () => getCommentPresentation(analyses, viewMode),
-    [analyses, viewMode],
+    () => getCommentPresentation(analyses, viewMode, filter, query),
+    [analyses, viewMode, filter, query],
   );
-  const visible = presentation.comments.filter(item => {
-    const matches = `${item.original_text} ${item.category} ${item.sentiment}`.toLowerCase().includes(query.toLowerCase());
-    if (filter === 'filtered') return item.should_filter && matches;
-    if (filter === 'feedback') return (item.category === 'constructive_criticism' || item.useful_feedback) && matches;
-    if (filter === 'questions') return item.category === 'question' && matches;
-    if (filter === 'positive') return item.sentiment === 'positive' && matches;
-    return matches;
-  });
+  const visible = presentation.comments;
 
   async function analyze(items = comments) {
     setBusy(true); setError(''); setRetryItems(items);
@@ -100,7 +87,7 @@ function App() {
       <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>comment<span className="brand-iq">IQ</span></span></div>
       <div className="workspace-label">WORKSPACE</div>
       <button className={`nav-item ${viewMode === 'positive' ? 'active' : ''}`} aria-label="Audience overview" onClick={() => openView('positive')}><BarChart3 size={17}/> Audience overview</button>
-      <button className={`nav-item ${viewMode === 'all' && filter === 'filtered' ? 'active' : ''}`} aria-label="Community care" onClick={() => openView('all', 'filtered')}><ShieldCheck size={17}/> Community care <span className="nav-count">{counts.filtered || '—'}</span></button>
+      <button className={`nav-item ${viewMode === 'all' && filter === 'filtered' ? 'active' : ''}`} aria-label="Community care" onClick={() => openView('all', 'filtered')}><ShieldCheck size={17}/> Community care <span className="nav-count">{counts.filtered + counts.unresolved || '—'}</span></button>
       <button className={`nav-item ${filter === 'questions' ? 'active' : ''}`} aria-label="Audience questions" onClick={() => openView('all', 'questions')}><MessageCircle size={17}/> Audience questions</button>
       <button className={`nav-item ${filter === 'feedback' ? 'active' : ''}`} aria-label="Content opportunities" onClick={() => openView('all', 'feedback')}><Lightbulb size={17}/> Content opportunities</button>
       <div className="sidebar-bottom"><div className="avatar">M</div><div><strong>Creator workspace</strong><small>Personal account</small></div><ChevronDown size={15}/></div>
@@ -116,13 +103,17 @@ function App() {
 
         {!result ? <section className="empty-state"><div className="empty-art"><div className="art-bubble bubble-a"><Heart size={17}/></div><div className="art-bubble bubble-b"><MessageSquareText size={18}/></div><div className="art-core"><Activity size={35}/></div><div className="art-bubble bubble-c"><ShieldCheck size={17}/></div></div><h2>Your audience has a lot to say.</h2><p>Analyse the comments to uncover sentiment, spot useful criticism, surface questions and identify harmful content without losing valuable feedback.</p><button className="primary-button" onClick={() => analyze()} disabled={busy}>{busy ? 'Analysing…' : <><Play size={15} fill="currentColor"/> Analyse sample comments</>}</button><div className="micro-note">Sample data is included so you can explore CommentIQ immediately.</div></section> : <>
           <section className="metric-grid">
-            <Metric label="COMMENTS ANALYSED" value={counts.total} icon={<MessageCircle size={17}/>} tone="blue" hint="Across this import"/>
+            <Metric label="COMMENTS CLASSIFIED" value={counts.total} icon={<MessageCircle size={17}/>} tone="blue" hint={`Of ${analyses.length} submitted`}/>
             <Metric label="POSITIVE SENTIMENT" value={counts.positive} icon={<Heart size={17}/>} tone="green" hint="Praise and appreciation"/>
             <Metric label="QUESTIONS TO ANSWER" value={counts.questions} icon={<CircleHelp size={17}/>} tone="purple" hint="Audience curiosity"/>
             <Metric label="FLAGGED FOR REVIEW" value={counts.filtered} icon={<ShieldCheck size={17}/>} tone="orange" hint="Not automatically deleted"/>
           </section>
+          {result.warnings?.length > 0 && <section className="analysis-warning" role="status">
+            <strong>{counts.unresolved ? 'Some comments need human review' : 'Analysis notice'}</strong>
+            {result.warnings.map(message => <p key={message}>{message}</p>)}
+          </section>}
           <section className="insight-grid"><div className="panel insights-panel"><div className="panel-heading"><div><div className="panel-kicker">WHAT YOUR AUDIENCE IS SAYING</div><h3>Audience insights</h3></div><span className="ai-chip"><Sparkles size={12}/> {result.provider === 'gemini' ? 'Gemini AI' : 'Demo mode'}</span></div><div className="insight-list">{(result.insights || []).map((line, i) => <div className="insight-line" key={i}><span className="insight-bullet">{i + 1}</span>{line}</div>)}</div></div>
-            <div className="panel ideas-panel"><div className="panel-heading"><div><div className="panel-kicker">TURN FEEDBACK INTO ACTION</div><h3>Content opportunities</h3></div><Lightbulb size={18} className="idea-icon"/></div>{(result.content_ideas || []).length ? (result.content_ideas || []).map((idea, i) => <div className="idea-item" key={i}><ArrowUpRight size={15}/>{idea}</div>) : <p className="muted-copy">No clear content requests surfaced yet. Try importing more comments.</p>}</div></section>
+            <div className="panel ideas-panel"><div className="panel-heading"><div><div className="panel-kicker">TURN FEEDBACK INTO ACTION</div><h3>Content opportunities</h3></div><Lightbulb size={18} className="idea-icon"/></div>{(result.content_ideas || []).length ? (result.content_ideas || []).map((idea, i) => <div className="idea-item" key={i}><ArrowUpRight size={15}/>{idea}</div>) : <p className="muted-copy">{result.warnings?.length ? 'Content ideas unavailable for this response.' : 'No clear content requests surfaced yet. Try importing more comments.'}</p>}</div></section>
           <section className="panel comments-panel" id="comment-review"><div className="panel-heading comments-heading"><div><div className="panel-kicker">COMMENT REVIEW</div><h3>Choose what you want to read</h3><p className="panel-sub">Negative sentiment is not the same as harmful content. Original comments stay hidden in summary views.</p></div><div className="search-wrap"><Search size={15}/><input aria-label="Search visible comments" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search visible comments"/></div></div>
             <div className="view-options" role="group" aria-label="Comment display">
               <button aria-pressed={viewMode === 'positive'} className={viewMode === 'positive' ? 'selected' : ''} onClick={() => openView('positive')}>Positive first</button>
@@ -137,8 +128,13 @@ function App() {
                 : viewMode === 'summary'
                   ? 'Original wording is hidden. Summaries use the analysis labels and explanations for both positive and negative comments.'
                   : 'Showing original comments from all sentiment groups. Review each suggestion yourself.'}</div>
+            {presentation.pending.length > 0 && <section className="analysis-warning" aria-label="Unresolved comments">
+              <strong>Unresolved ({presentation.pending.length})</strong>
+              <p>Choose All comments to read the originals. These comments have no safety assessment.</p>
+              {presentation.pending.map(row => <p key={row.position}>Comment {row.position}. {row.explanation}</p>)}
+            </section>}
             {presentation.summaries.map(summary => <SentimentSummary key={summary.sentiment} summary={summary}/>)}
-            <div className="comment-list">{visible.length ? visible.map(item => <CommentCard key={item.id} item={item}/>) : presentation.summaries.length ? null : <div className="no-results">{viewMode === 'positive' ? 'No positive comments in this set.' : viewMode === 'negative' ? 'No negative comments in this set.' : 'No comments match this view.'}</div>}</div>
+            <div className="comment-list">{visible.length ? visible.map(item => <CommentCard key={item.id} item={item}/>) : presentation.summaries.length || (presentation.pending.length && viewMode === 'summary') ? null : <div className="no-results">{viewMode === 'positive' ? 'No positive comments in this set.' : viewMode === 'negative' ? 'No negative comments in this set.' : 'No comments match this view.'}</div>}</div>
             <div className="moderation-note"><ShieldCheck size={15}/>{result.moderation_note}</div>
           </section>
         </>}
@@ -163,6 +159,15 @@ function SentimentSummary({ summary }) {
 }
 function CommentCard({ item }) {
   const [showOriginal, setShowOriginal] = useState(false);
+  if (item.status === 'unresolved') {
+    return <article className="comment-card unresolved">
+      <div className="comment-body">
+        <strong>Unresolved · Human review needed</strong>
+        <p>{item.explanation}</p>
+        <p className="comment-text">{item.original_text}</p>
+      </div>
+    </article>;
+  }
   const categoryLabels = { praise: 'Praise', constructive_criticism: 'Constructive feedback', question: 'Question', content_request: 'Content request', spam: 'Spam', abusive: 'Abusive', other: 'Other' };
   return <article className={`comment-card ${item.should_filter ? 'flagged' : ''}`}><div className="comment-avatar">{(item.author || 'V').slice(0,1).toUpperCase()}</div><div className="comment-body"><div className="comment-meta"><strong>{item.author || 'Viewer'}</strong><span className="comment-dot">·</span><span>{item.like_count || 0} likes</span><div className="tag-group"><span className={`tag sentiment-${item.sentiment}`}>{item.sentiment}</span><span className="tag category-tag">{categoryLabels[item.category] || item.category}</span><span className="tag safety-tag">Safety: {item.toxicity || 'uncertain'}</span>{item.should_filter && <span className="tag tag-warning"><ShieldCheck size={11}/> Review suggestion</span>}</div></div><p className="comment-text">{item.original_text}</p>{item.useful_feedback && <div className="feedback-box"><div className="feedback-label"><Lightbulb size={13}/> USEFUL SIGNAL PRESERVED</div><p>{item.useful_feedback}</p>{item.safe_rewrite && <button className="rewrite-toggle" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Hide' : 'Show'} respectful rewrite</button>}{showOriginal && item.safe_rewrite && <div className="rewrite-text">“{item.safe_rewrite}”</div>}</div>}{item.suggested_reply && <div className="reply-suggestion"><span>Suggested reply</span><p>{item.suggested_reply}</p></div>}{item.explanation && <div className="comment-explanation">{item.explanation}</div>}</div></article>;
 }

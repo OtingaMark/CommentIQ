@@ -40,7 +40,7 @@ def analyze(payload: AnalyzeRequest):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Analysis failed: {exc}") from exc
+        raise HTTPException(status_code=502, detail="Analysis could not be completed. Please retry.") from exc
 
 @app.post("/api/youtube/import")
 def youtube_import(payload: YouTubeImportRequest):

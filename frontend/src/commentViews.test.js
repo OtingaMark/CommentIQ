@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCommentPresentation } from './commentViews.js';
+import { analysisCounts, getCommentPresentation } from './commentViews.js';
 
 const analyses = [
   {
@@ -37,6 +37,37 @@ const analyses = [
     should_filter: false,
   },
 ];
+
+const unresolved = {
+  id: 'missing', status: 'unresolved', original_text: 'hidden wording',
+  explanation: 'Missing result. Review manually.', sentiment: null, category: null,
+  toxicity: null, should_filter: null, confidence: null,
+};
+const partial = [analyses[0], unresolved, ...analyses.slice(1)];
+
+for (const mode of ['positive', 'negative', 'summary']) {
+  test(mode + ' keeps unresolved explanations separate and hides originals', () => {
+    const view = getCommentPresentation(partial, mode);
+    assert.deepEqual(view.pending, [{ position: 2, explanation: unresolved.explanation }]);
+    assert.equal(JSON.stringify(view).includes(unresolved.original_text), false);
+    assert.equal(view.comments.length + view.summaries.reduce((n, s) => n + s.count, 0), 4);
+  });
+}
+
+test('all and community care show unresolved originals without adding flags', () => {
+  assert.deepEqual(getCommentPresentation(partial, 'all').comments, partial);
+  assert.deepEqual(getCommentPresentation(partial, 'all', 'filtered').comments, [unresolved, analyses[2]]);
+  assert.deepEqual(getCommentPresentation(partial, 'all', 'all', 'hidden').comments, [unresolved]);
+  assert.deepEqual(analysisCounts(partial), {total: 4, unresolved: 1, positive: 1, questions: 0, filtered: 1});
+});
+
+test('question and feedback filters separate pending rows from category matches', () => {
+  for (const filter of ['questions', 'feedback']) {
+    const view = getCommentPresentation(partial, 'all', filter);
+    assert.equal(view.pending.length, 1);
+    assert.equal(view.comments.includes(unresolved), false);
+  }
+});
 
 test('positive view shows positive originals and only a summary of negative comments', () => {
   const view = getCommentPresentation(analyses, 'positive');

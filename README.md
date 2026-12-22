@@ -87,7 +87,15 @@ Google AI Studio offers a free tier for eligible models, but the available model
 
 `POST /api/analyze` accepts 1–100 comments with 1–5000 characters of nonblank text each. IDs are case-sensitive strings up to 256 characters. Surrounding whitespace is trimmed. Supplied IDs must be unique and printable with no internal whitespace. Omitted or blank IDs receive deterministic numeric strings scoped to the ordered batch. Supply stable IDs to correlate separate batches.
 
-Invalid batches return HTTP 422 with a message in `detail`. Successful responses preserve input order and original text, including repeated comments. Missing or duplicate Gemini results currently cause a retryable 502.
+Invalid batches return HTTP 422 with a message in `detail`. Successful responses preserve input order and original text, including repeated comments.
+
+### Analysis results for English comments
+
+Check each analysis row's `status` before reading its labels. A `classified` row contains suggestions for creator review. An `unresolved` row keeps the original ID and text with a manual-review explanation. Its sentiment, category, toxicity, filtering recommendation and confidence are null. Missing, duplicate or invalid matching records leave only that comment unresolved.
+
+`submitted_count` is the number of rows. `total_comments` counts classified rows only, so adding `unresolved_count` gives the submitted count. `filtered_count` includes only classified rows with a review flag. Community care also lists unresolved comments separately from flagged suggestions. Protected reading modes show unresolved explanations without displaying their originals.
+
+Check `warnings` for reconciliation issues including malformed or unexpected IDs. The dashboard withholds batch insights and ideas when the response is unreliable. If no usable classifications remain, the API returns HTTP 502. Retry analysis using the same comments. Live Gemini behaviour for partial responses remains unverified.
 
 ### Backend tests
 

@@ -53,6 +53,7 @@ class AnalyzeRequest(BaseModel):
 
 
 class CommentAnalysis(BaseModel):
+    status: Literal["classified"] = "classified"
     id: str
     original_text: str
     sentiment: Sentiment
@@ -66,12 +67,30 @@ class CommentAnalysis(BaseModel):
     confidence: float = Field(ge=0, le=1)
 
 
+class UnresolvedComment(BaseModel):
+    status: Literal["unresolved"] = "unresolved"
+    id: str
+    original_text: str
+    explanation: str
+    sentiment: None = None
+    category: None = None
+    toxicity: None = None
+    should_filter: None = None
+    confidence: None = None
+    useful_feedback: None = None
+    safe_rewrite: None = None
+    suggested_reply: None = None
+
+
 class AnalyzeResponse(BaseModel):
     provider: Literal["gemini", "demo_rules"]
     model: str
     total_comments: int
     filtered_count: int
-    analyses: list[CommentAnalysis]
+    submitted_count: int
+    unresolved_count: int = 0
+    warnings: list[str] = Field(default_factory=list)
+    analyses: list[CommentAnalysis | UnresolvedComment]
     insights: list[str]
     content_ideas: list[str]
     moderation_note: str
