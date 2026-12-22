@@ -110,3 +110,9 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 - Both POST endpoints enforce JSON, 2,400,000 bytes including streams and a shared 120 starts per rolling minute per process. Restricted metadata and CORS, disabled YouTube redirects and bounded pagination tokens.
 - SDK inspection showed attempts=0 becomes one retry. A per-client Interactions override now gives exactly one POST under a mocked HTTP 503. This depends on SDK internals. No live calls.
 - Backend pytest 94 passed with three warnings. Frontend 20 passed and build passed during this slice. Shared limits do not provide authentication or distributed quota control.
+
+## 22 December 2026 — Candidate request grouping
+
+- Replaced the residual catch-all with numbered wording matches and individual abstentions. Kept existing named buckets, original evidence and classification unchanged.
+- 12 provisional synthetic pairs in test_topics.py. Old residual bucket TP/FP/FN 5/5/0, candidate 3/0/2. Missed spelling variation and paraphrase. No human labels available yet.
+- 96 backend tests passed (three warnings), 20 frontend tests passed and Vite production build passed.

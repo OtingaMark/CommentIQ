@@ -105,7 +105,7 @@ export function decisionKey(group) {
 export function selectFindings(groups, filter, decisions) {
   return groups.filter(group => {
     if (filter === 'filtered') return ['unknown', 'urgent', 'care', 'promotion'].includes(group.key);
-    if (filter === 'questions') return ['questions', 'auth', 'postgres', 'requests'].includes(group.key);
+    if (filter === 'questions') return group.key.startsWith('request-') || ['questions', 'auth', 'postgres', 'requests'].includes(group.key);
     if (filter === 'feedback') return !['unknown', 'urgent', 'care', 'promotion', 'questions', 'praise'].includes(group.key);
     if (filter === 'follow') return Boolean(decisions[decisionKey(group)]);
     return true;

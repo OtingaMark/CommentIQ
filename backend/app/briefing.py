@@ -3,10 +3,12 @@ import re
 
 from .classification import caption_issue, normalized, matched_points
 from .schemas import Finding
+from .topics import request_key
 
 
 def build_findings(rows):
     groups = {}
+    candidates = {}
 
     def add(key, label, action, priority=3):
         group = groups.setdefault(key, Finding(key=key, label=label, suggestion=action,
@@ -41,7 +43,14 @@ def build_findings(rows):
             elif "postgresql" in text.split():
                 add("postgres", "Requests mentioning PostgreSQL", "Consider a PostgreSQL walkthrough.")
             else:
-                add("requests", "Other content requests", "Check whether an existing resource covers each request.")
+                topic = request_key(row.original_text)
+                if topic:
+                    number = candidates.setdefault(topic, len(candidates) + 1)
+                    add(f"request-{number}", f"Candidate request {number} · wording match",
+                        "Compare the originals before assuming the same need.")
+                else:
+                    add(f"request-single-{len(groups)}", "Individual request · unclear topic",
+                        "Check the original in context.")
         elif row.category == "question":
             add("questions", "Questions in this sample", "Check the original discussion for answers before drafting a reply.")
         elif row.category == "constructive_criticism" and not feedback and not captions:
