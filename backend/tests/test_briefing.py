@@ -50,6 +50,27 @@ def test_unresolved_only_has_no_suggested_problem():
     assert list(brief("🙄", "Interesting...")) == ["unknown"]
 
 
+def test_praise_requires_a_specific_cue():
+    groups = brief("Great tutorial", "I love how you explain difficult topics in simple language.",
+                   "Great examples!", "Great audio!", "This tutorial finally made database normalization make sense. Thank you!")
+    assert groups["praise"]["evidence_ids"] == ["1"]
+    assert groups["praise-clarity"]["evidence_ids"] == ["2", "5"]
+    assert groups["praise-example"]["evidence_ids"] == ["3"]
+    assert groups["praise-audio"]["evidence_ids"] == ["4"]
+
+
+def test_direct_requests_and_inferred_resources_are_separate():
+    groups = brief("Please cover API authentication!", "How did this work?",
+                   "You suck, the audio is too quiet and this is confusing.",
+                   "The audio is too loud.", "I disagree with the approach.")
+    assert "tutorial" in groups["auth"]["suggestion"]
+    assert "reply" in groups["questions"]["suggestion"]
+    assert "resource" in groups["clarity"]["suggestion"]
+    assert "Compare" in groups["quiet"]["suggestion"]
+    assert groups["care"]["evidence_ids"] == ["3"]
+    assert groups["disagree"]["evidence_ids"] == ["5"]
+
+
 def test_captions_are_not_counted_as_two_issues():
     assert list(brief("Please add captions")) == ["captions"]
     assert "captions" not in brief("No problem with the captions. Great work!")
