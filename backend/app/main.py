@@ -10,12 +10,19 @@ from .briefing import build_findings
 from .youtube import fetch_comments
 
 app = FastAPI(title="CommentIQ API", version="0.1.0", description="AI audience intelligence and creator-side community care.")
-if FRONTEND_ORIGIN == "*":
-    raise ValueError("Configure a specific FRONTEND_ORIGIN")
+
+
+def allowed_origins(origin: str) -> list[str]:
+    if origin == "*":
+        raise ValueError("Configure a specific FRONTEND_ORIGIN")
+    local = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    return local if origin in local else [origin]
+
+
 app.add_middleware(RequestLimits)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_ORIGIN] + (["http://127.0.0.1:5173"] if FRONTEND_ORIGIN == "http://localhost:5173" else []),
+    allow_origins=allowed_origins(FRONTEND_ORIGIN),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

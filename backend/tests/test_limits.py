@@ -2,9 +2,19 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.limits import MAX_BYTES, RequestLimits
-from app.main import app
+from app.main import allowed_origins, app
 
 client = TestClient(app)
+
+
+def test_local_preview_aliases_and_custom_origin():
+    local = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    for origin in local:
+        assert allowed_origins(origin) == local
+    for origin in ["https://creator.example", "http://localhost:5179"]:
+        assert allowed_origins(origin) == [origin]
+    with pytest.raises(ValueError):
+        allowed_origins("*")
 
 
 @pytest.mark.parametrize("path", ["/api/analyze", "/api/youtube/import"])
