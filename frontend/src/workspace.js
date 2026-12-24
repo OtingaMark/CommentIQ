@@ -1,3 +1,5 @@
+import { sectionFor } from './report.js';
+
 export function parsePaste(value) {
   const lines = value.split(/\r?\n/).filter(line => line.trim());
   if (!lines.length || lines.length > 100) throw new Error('Paste 1 to 100 nonblank lines.');
@@ -106,7 +108,8 @@ export function selectFindings(groups, filter, decisions) {
   return groups.filter(group => {
     if (filter === 'filtered') return ['unknown', 'urgent', 'care', 'promotion'].includes(group.key);
     if (filter === 'questions') return group.key.startsWith('request-') || ['questions', 'auth', 'postgres', 'requests'].includes(group.key);
-    if (filter === 'feedback') return !['unknown', 'urgent', 'care', 'promotion', 'questions', 'praise'].includes(group.key);
+    if (filter === 'improvements') return sectionFor(group.key) === 'changes';
+    if (filter === 'feedback') return ['changes', 'requests'].includes(sectionFor(group.key)) && group.key !== 'questions';
     if (filter === 'follow') return Boolean(decisions[decisionKey(group)]);
     return true;
   });

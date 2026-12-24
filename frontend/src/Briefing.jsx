@@ -1,6 +1,26 @@
 import React, { useState } from 'react';
+import { Heart, SlidersHorizontal, MessageCircle, ShieldCheck, ArrowDownRight } from 'lucide-react';
+import { highlights, sectionFor } from './report.js';
 import Draft from './Draft.jsx';
 import { decisionKey, selectFindings, updateDecision, validateFindings, validCompletion } from './workspace.js';
+
+const chapters = [
+  ['appreciation', 'What viewers appreciated', Heart, 'Keep'],
+  ['changes', 'What needs improvement', SlidersHorizontal, 'Check'],
+  ['requests', 'Questions & follow-up content', MessageCircle, 'Respond'],
+  ['care', 'Community care', ShieldCheck, 'Review'],
+];
+
+export function Overview({result}) {
+  const lines = highlights(validateFindings(result.findings, result.analyses).groups);
+  return <section className="overview" aria-label="Audience summary">
+    {chapters.map(([key, , Icon, verb]) => lines[key] &&
+      <a key={key} href={'#chapter-' + key} className={key}>
+        <strong><Icon size={18}/>{verb}</strong><span>{lines[key]}</span><ArrowDownRight size={17}/>
+      </a>)}
+    {!Object.values(lines).some(Boolean) && <p>No supported themes yet. Review the comments individually.</p>}
+  </section>;
+}
 
 function Evidence({ row }) {
   const [open, setOpen] = useState(false);
@@ -27,13 +47,17 @@ function Finding({ group, rows, decision, change }) {
   const completion = stage === 'Addressed';
   return <article className={'finding' + (group.priority === 0 ? ' urgent' : '')}>
     <div className="finding-head">
-      <h3>{group.label}</h3>
+      <div>
+      {sectionFor(group.key) === 'requests' && <small>{group.key === 'questions' ? 'Reply first' : 'Direct request'}</small>}
+      {group.key === 'unknown' && <small>Unresolved · no safety judgement</small>}
+      {group.key === 'disagree' && <small>Different viewpoint</small>}
+      <h3>{group.label}</h3></div>
+      <p>{group.suggestion}</p>
       <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         {expanded ? 'Close review' : 'Review evidence'} · {evidence.length} of {rows.size}
       </button>
     </div>
-    <p>{group.suggestion}</p>
-    {group.contrast && <p className="contrast">Another observation in this sample · {group.contrast}</p>}
+    {group.contrast && <p className="contrast">Contrasting feedback · {group.contrast}</p>}
     {decision && <p className="record" role="status"><strong>{decision.state}</strong> {decision.note}
       {decision.state === 'Addressed' && ' · Audience outcome unknown'}</p>}
     {expanded && <div className="review-body">
@@ -69,20 +93,22 @@ export default function Briefing({ result, filter, decisions, setDecisions, sour
   const verified = validateFindings(result.findings, result.analyses);
   const groups = selectFindings(verified.groups, filter, decisions)
     .filter(group => !selection || selection.groups.some(item => item.key === group.key));
-  const heading = { all: 'Feedback briefing', questions: 'Questions and requests',
-    feedback: 'Improvements and requests', filtered: 'Community care', follow: 'My follow-up' };
   return <section className="briefing" aria-label="Feedback briefing">
-    <h2>{heading[filter]}</h2>
     {verified.warnings.map(message => <p key={message} role="alert">{message}</p>)}
-    <p>{source} · {result.provider === 'gemini' ? 'Gemini' : 'Local demo rules'} · {rows.size} submitted
-      {' · '}{result.total_comments} classified · {result.unresolved_count} unresolved · {result.filtered_count} flagged</p>
-    <p>Suggested themes from this batch only. Counts are comments, may overlap and do not establish consensus.</p>
-    <p>Decisions clear on reload, a new import or successful reanalysis. Decisions have no effect on YouTube.</p>
+    <p className="fine">Counts can overlap. Decisions stay on this page until reload, import or successful reanalysis. Nothing changes on YouTube.</p>
     {!groups.length && <p role="status">{selection?.searching ? 'No matching findings. Clear search to see this section.' : filter === 'follow' ?
       'No decisions yet. Review evidence in the briefing to record a next step.' :
       'No findings in this section. Return to Feedback briefing for all comments.'}</p>}
-    {groups.map(group => <Finding key={decisionKey(group)} group={group} rows={rows}
+    {chapters.map(([key, title, Icon]) => {
+      const items = groups.filter(group => sectionFor(group.key) === key);
+      if (!items.length && (filter !== 'all' || selection?.searching)) return null;
+      return <section className={'chapter ' + key} id={'chapter-' + key} key={key}>
+        <h2><Icon size={21}/>{title}</h2>
+        {!items.length && <p>No matching evidence in this batch.</p>}
+        {items.map(group => <Finding key={decisionKey(group)} group={group} rows={rows}
       decision={decisions[decisionKey(group)]}
       change={(state, note) => setDecisions(old => updateDecision(old, group, state, note))}/>)}
+      </section>;
+    })}
   </section>;
 }

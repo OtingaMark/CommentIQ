@@ -1,12 +1,13 @@
 import React, { useMemo, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, BarChart3, Check, CircleHelp, Heart, Lightbulb, MessageCircle, Play, RefreshCw, ShieldCheck, Sparkles, Upload, Youtube, AlertTriangle, Search, X } from 'lucide-react';
+import { MessagesSquare, BookOpen, Lightbulb, Check, MessageCircle, RefreshCw, ShieldCheck, ArrowRight, Upload, FileText, AlertTriangle, Search, X } from 'lucide-react';
 import { analysisCounts, getCommentPresentation } from './commentViews.js';
 import Draft from './Draft.jsx';
-import Briefing from './Briefing.jsx';
+import Briefing, { Overview } from './Briefing.jsx';
 import { analysisRequest, bindAnalysis, checkBackend, parsePaste, protectedRow, sectionView } from './workspace.js';
 import './styles.css';
 import './briefing.css';
+import './editorial.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const samples = [
@@ -26,7 +27,7 @@ const samples = [
 
 function App() {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
-  if (!ageConfirmed) return <div className="age-gate"><div className="age-card"><div className="brand-mark age-mark"><Activity size={20}/></div><div className="eyebrow"><ShieldCheck size={14}/> RESPONSIBLE ACCESS</div><h2>Built for adult professional creators.</h2><p>CommentIQ's AI-powered workspace is intended for people aged 18 or older using it for professional or business creator work.</p><button className="primary-button" onClick={() => setAgeConfirmed(true)}><Check size={15}/> I am 18+ and using this professionally</button><small>For this demo, use public or synthetic comments only. Do not submit sensitive, confidential or personal information through an unpaid AI API key.</small><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a></div></div>;
+  if (!ageConfirmed) return <div className="age-gate"><div className="age-card"><div className="wordmark age-mark"><MessagesSquare size={26}/>CommentIQ</div><div className="eyebrow"><ShieldCheck size={14}/> RESPONSIBLE ACCESS</div><h2>Built for adult professional creators.</h2><p>Understand what your audience is saying. Improve what you create. Discover what to create next. This workspace is for professional use by adults aged 18 or older.</p><button className="primary-button" onClick={() => setAgeConfirmed(true)}><Check size={15}/> I am 18+ and using this professionally</button><small>For this demo, use public or synthetic comments only. Do not submit sensitive, confidential or personal information through an unpaid AI API key.</small><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a></div></div>;
   return <Workspace/>;
 }
 
@@ -45,6 +46,9 @@ export function Workspace() {
 
   const analyses = result?.analyses || [];
   const counts = useMemo(() => analysisCounts(analyses), [analyses]);
+  const notices = result?.warnings?.filter(warning =>
+    warning !== `Comments needing manual review: ${counts.unresolved}.`) || [];
+  const [settings, setSettings] = useState(false);
   const [localOnly, setLocalOnly] = useState(true);
   const [decisions, setDecisions] = useState({});
   const [importError, setImportError] = useState('');
@@ -95,7 +99,7 @@ export function Workspace() {
       if (request.current !== controller) return;
       const report = kind === 'import' ? setImportError : setError;
       report(controller.signal.aborted ? 'The request timed out. Retry or use a smaller batch.'
-        : e instanceof TypeError ? 'Could not reach CommentIQ. Check your connection and backend, then retry.' : e.message);
+        : e instanceof TypeError ? 'Could not reach CommentIQ. Check that the CommentIQ server is running, then retry.' : e.message);
     } finally {
       clearTimeout(timer);
       if (request.current === controller) { request.current = null; setBusy(false); }
@@ -109,7 +113,7 @@ export function Workspace() {
     setLocalOnly(true);
     run(localOnly ? 'local' : 'gemini', payload, data => {
       setResult(bindAnalysis(data, comments, payload.local_only)); setDecisions({});
-      setRevision(old => old + 1);
+      setSettings(false); setRevision(old => old + 1);
       setRetryLocal(null);
       setViewMode('summary'); setFilter('all'); setQuery('');
     });
@@ -122,7 +126,7 @@ export function Workspace() {
 
   function navigate(nextFilter) {
     setViewMode('summary'); setFilter(nextFilter); setQuery('');
-    document.querySelector('.briefing')?.scrollIntoView();
+    window.scrollTo(0, 0);
   }
 
   function importYouTube() {
@@ -140,69 +144,76 @@ export function Workspace() {
 
 
   return <div className="app-shell">
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>comment<span className="brand-iq">IQ</span></span></div>
-      <div className="workspace-label">WORKSPACE</div>
+    <header className="masthead"><div className="mast-inner">
+      <div className="wordmark"><MessagesSquare size={26}/>CommentIQ</div>
+      <nav aria-label="Workspace">
       {[
-        ['all', 'Feedback briefing', BarChart3],
+        ['all', 'Feedback', BookOpen],
         ['questions', 'Questions & requests', MessageCircle],
-        ['feedback', 'Improvements', Lightbulb],
         ['filtered', 'Community care', ShieldCheck],
         ['follow', 'My follow-up', Check],
       ].map(([key, label, Icon]) => <button key={key} aria-label={label} title={label}
-        className={'nav-item ' + (filter === key ? 'active' : '')} disabled={!result}
-        aria-current={filter === key ? 'page' : undefined} onClick={() => navigate(key)}>
+        className={'nav-item ' + ((filter === 'improvements' ? 'all' : filter) === key ? 'active' : '')} disabled={!result}
+        aria-current={(filter === 'improvements' ? 'all' : filter) === key ? 'page' : undefined} onClick={() => navigate(key)}>
         <Icon size={17}/> {label}</button>)}
-    </aside>
-
+      </nav>
+      <button className="primary-button" disabled={Boolean(busy)} onClick={() => dialog.current.showModal()}><Upload size={16}/> Import comments</button>
+    </div></header>
     <main className="main-content">
       <div className="page-wrap">
-        <section className="hero-row"><div><div className="eyebrow"><Sparkles size={14}/> AUDIENCE INTELLIGENCE</div><h1>Audience feedback</h1><p className="subhead">Review a sample, inspect the evidence and choose a next step.</p></div><button className="primary-button" disabled={Boolean(busy)} onClick={() => dialog.current.showModal()}><Upload size={16}/> Import comments</button></section>
-
-        <p className="scope-note">English comments only. Mixed or unclear wording may need your review.
-          Local rules keep analysis on this backend. Optional Gemini processing sends comment IDs and text to Google.</p>
-        <label className="provider-choice"><input type="checkbox" disabled={Boolean(busy)} checked={!localOnly}
-          onChange={e => setLocalOnly(!e.target.checked)}/> Use Gemini once · send IDs and text to Google</label>
+        <section className="hero-row"><div>
+          <div className="eyebrow">{result ? source : 'English comments · Session only'}</div>
+          <h1>{!result ? 'Understand your audience' : ({
+            all: 'What your viewers are saying', questions: 'Questions & requests',
+            improvements: 'What to improve', filtered: 'Community care', follow: 'My follow-up'
+          })[filter]}</h1>
+          {result && <p className="subhead">{result.provider === 'gemini' ? 'Google Gemini' : 'Local demo rules'} · {analyses.length} submitted · {counts.total} classified · {counts.unresolved} unresolved · {counts.filtered} flagged</p>}
+        </div>
+        {result && <button className="settings" disabled={Boolean(busy)} aria-expanded={settings} onClick={() => {
+          if (settings) setLocalOnly(true);
+          setSettings(!settings);
+        }}>{settings ? 'Close analysis options' : 'Analysis options'}</button>}
+        </section>
+        <div hidden={result && !settings} className="setup">
+        <p className="scope-note">English comments only. Local rules keep analysis on this CommentIQ server.</p>
+        <label className="provider-choice"><input type="checkbox" aria-describedby="gemini-disclosure"
+          disabled={Boolean(busy)} checked={!localOnly}
+          onChange={e => setLocalOnly(!e.target.checked)}/> Use Google Gemini for the next analysis only</label>
+        <p id="gemini-disclosure" className="scope-note">If selected, starting analysis sends every comment’s ID and full original text to Google,
+          including comments you haven’t revealed. Use only public or synthetic comments without sensitive details.</p>
         <p role="status">{busy === 'gemini' ? 'Requesting Gemini analysis…' :
           busy === 'local' ? 'Applying local rules…' :
           localOnly ? 'Next analysis · Local rules only' : 'Next analysis · Gemini (Google)'}</p>
         {error && retryLocal === false && <p>Gemini did not complete. Select Gemini again to retry, or choose local analysis.</p>}
-        {warnings.map(warning => <p key={warning} className="analysis-warning" role="status">{warning}</p>)}
-        <section className="source-strip"><div className="source-left"><div className="source-icon"><Youtube size={18}/></div><div><strong>{source}</strong><small>{comments.length} {comments.length === 1 ? 'comment' : 'comments'} ready for analysis</small></div></div><div className="source-actions"><button className="text-button" disabled={Boolean(busy)} onClick={() => {
+        <section className="source-strip"><div className="source-left"><div className="source-icon"><FileText size={18}/></div><div><strong>{source}</strong><small>{comments.length} {comments.length === 1 ? 'comment' : 'comments'} ready for analysis</small></div></div><div className="source-actions"><button className="text-button" disabled={Boolean(busy)} onClick={() => {
           if (!Object.keys(decisions).length || window.confirm('Load the sample and clear your decisions?'))
             replaceBatch(samples, 'Synthetic sample comments');
-        }}><RefreshCw size={14}/> Load sample</button><button className="analyze-button" onClick={() => analyze()} disabled={Boolean(busy) || !comments.length}>{busy && busy !== 'import' ? <><span className="spinner"/> Analysing</> : <><Sparkles size={15}/> Analyse comments</>}</button></div></section>
+        }}><RefreshCw size={14}/> Load sample</button><button className="analyze-button" onClick={() => analyze()} disabled={Boolean(busy) || !comments.length}>{busy && busy !== 'import' ? <><span className="spinner"/> Analysing</> : <>Analyse comments <ArrowRight size={16}/></>}</button></div></section>
+        </div>
+        {warnings.map(warning => <p key={warning} className="analysis-warning" role="status">{warning}</p>)}
         {error && <div className="error-banner" role="alert"><AlertTriangle size={16}/><span>{error}</span>{retryLocal && localOnly && <button className="retry-button" onClick={() => analyze()} disabled={Boolean(busy)}>Retry locally</button>}<button aria-label="Dismiss error" onClick={() => { setError(''); setRetryLocal(null); }}><X size={15}/></button></div>}
 
         {!result ? <section className="empty-state">
-          <h2>Start with a protected briefing</h2>
+          <h2>Start with the sample or import your comments</h2>
           <p>Review possible issues, questions and requests before revealing any original comments.</p>
-          <button className="primary-button" onClick={analyze} disabled={Boolean(busy)}>
-            <Play size={15}/> {busy && busy !== 'import' ? 'Analysing…' : 'Prepare briefing'}
-          </button>
+
         </section> : <>
-          <section className="metric-grid">
-            <Metric label="COMMENTS CLASSIFIED" value={counts.total} icon={<MessageCircle size={17}/>} tone="blue" hint={`Of ${analyses.length} submitted`}/>
-            <Metric label="POSITIVE SENTIMENT" value={counts.positive} icon={<Heart size={17}/>} tone="green" hint="Classified comments only"/>
-            <Metric label="QUESTION LABELS" value={counts.questions} icon={<CircleHelp size={17}/>} tone="purple" hint="Reply status unknown"/>
-            <Metric label="FLAGGED FOR REVIEW" value={counts.filtered} icon={<ShieldCheck size={17}/>} tone="orange" hint="Not automatically deleted"/>
-          </section>
-          {result.warnings?.length > 0 && <section className="analysis-warning" role="status">
+          {filter === 'all' && !query && <Overview result={result}/>}
+          {notices.length > 0 && <section className="analysis-warning" role="status">
             <strong>{counts.unresolved ? 'Some comments need human review' : 'Analysis notice'}</strong>
-            {result.warnings.map(message => <p key={message}>{message}</p>)}
+            {notices.map(message => <p key={message}>{message}</p>)}
           </section>}
           <div className="section-search">
-            <label><Search size={15}/> Search findings and visible comments
-              <input type="search" value={query} onChange={e => setQuery(e.target.value)}/>
-            </label>
+            <label><Search size={17}/><input type="search" aria-label="Search findings and visible comments" placeholder="Search findings and visible comments" value={query} onChange={e => setQuery(e.target.value)}/></label>
+            {filter === 'all' ? <button onClick={() => navigate('improvements')}>Improvements</button> :
+              <button onClick={() => navigate('all')}>Clear section filter</button>}
             {query && <button onClick={() => setQuery('')}>Clear search</button>}
             <p role="status">{selection.rows.length} comments in view · {selection.sectionSize} in section · {analyses.length} submitted</p>
-            <small>Matches include all evidence for a finding. Hidden original wording is excluded from search.</small>
+            {query && <small>Matches include all evidence for a finding. Hidden original wording is excluded from search.</small>}
           </div>
           <Briefing key={viewKey} selection={selection} result={result} filter={filter} decisions={decisions}
             setDecisions={setDecisions} source={source}/>
           <section className="panel comments-panel" id="comment-review"><div className="panel-heading comments-heading"><div><div className="panel-kicker">COMMENT REVIEW</div><h3>Choose what you want to read</h3><p className="panel-sub">Negative sentiment is not the same as harmful content. Original comments stay hidden in summary views.</p></div></div>
-            {filter !== 'all' && <button className="text-button" onClick={() => navigate('all')}>Clear section filter</button>}
             <div className="view-options" role="group" aria-label="Comment display">
               <button aria-pressed={viewMode === 'positive'} className={viewMode === 'positive' ? 'selected' : ''} onClick={() => openView('positive')}>Positive first</button>
               <button aria-pressed={viewMode === 'summary'} className={viewMode === 'summary' ? 'selected' : ''} onClick={() => openView('summary')}>Summaries only</button>
@@ -252,7 +263,6 @@ export function Workspace() {
   </div>;
 }
 
-function Metric({ label, value, icon, tone, hint }) { return <div className="metric-card"><div className="metric-top"><span>{label}</span><span className={`metric-icon ${tone}`}>{icon}</span></div><div className="metric-value">{value}</div><div className="metric-hint">{hint}</div></div>; }
 function SentimentSummary({ summary }) {
   if (!summary.count) return null;
   const categories = Object.entries(summary.categories);

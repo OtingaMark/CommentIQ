@@ -1,0 +1,124 @@
+:root {
+  --ink:#252b29; --forest:#234b40; --muted:#53645d; --rule:#d9dfd7; --paper:#f7f6f1;
+  --serif: Georgia, 'Times New Roman', serif;
+  font: 16px/1.5 'Segoe UI', system-ui, sans-serif;
+  background:var(--paper); color:var(--ink);
+}
+button,input,select,textarea { font:inherit; accent-color:var(--forest) }
+button { cursor:pointer; min-height:44px }
+button:disabled { cursor:default }
+button:focus-visible, input:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible,
+.nav-item:focus-visible { outline:3px solid #b27628; outline-offset:3px }
+.masthead { background:#fff; border-bottom:1px solid var(--rule) }
+.mast-inner,.masthead nav,.wordmark,.overview strong,.chapter h2,.section-search,.section-search label {
+  display:flex; align-items:center; gap:10px
+}
+.mast-inner { max-width:1280px; margin:auto; justify-content:space-between; padding:0 4%; gap:18px }
+.wordmark { color:var(--forest); font:bold 25px var(--serif); letter-spacing:-1px }
+.masthead nav { gap:6px }
+.masthead .nav-item {
+  width:auto; margin:0; gap:8px; padding:22px 12px; color:var(--muted); border-radius:0;
+  border-bottom:3px solid transparent; font:600 14px 'Segoe UI',sans-serif;
+}
+.masthead .active,.masthead .nav-item:hover { background:#f1f5ef; color:var(--forest); border-color:var(--forest) }
+.primary-button,.analyze-button,.secondary-button,.text-button,.settings,.section-search button,.finding button,.draft button {
+  font:600 14px 'Segoe UI',sans-serif; border-radius:6px; padding:11px 15px; box-shadow:none
+}
+.primary-button,.analyze-button,.brand-mark,.view-options button.selected { background:var(--forest);color:white;border-color:var(--forest) }
+.primary-button:hover,.analyze-button:hover { background:#16372e }
+.settings,.section-search button,.secondary-button,.finding button,.draft button,.comment-body>button {
+  background:#fff; color:var(--forest); border:1px solid #a5b8ae
+}
+.settings:hover,.section-search button:hover,.finding button:hover,.secondary-button:hover,.view-options button:hover {
+  background:#e2eee6; color:var(--forest)
+}
+.main-content { margin:0 }
+.page-wrap { max-width:1120px; padding:44px 40px; overflow-wrap:anywhere }
+.hero-row { margin:0 0 24px; align-items:center }
+.hero-row h1,.age-card h2,.empty-state h2 { font:normal clamp(32px,4vw,48px)/1.13 var(--serif); letter-spacing:-1.4px; color:var(--forest) }
+.eyebrow,.panel-kicker { color:#456559; font-size:12px; text-transform:uppercase; letter-spacing:1.5px }
+.subhead,.footer,.section-search p,.briefing .fine,.age-card small,.age-card p,.scope-note,.panel-sub,.moderation-note {
+  font-size:14px; color:var(--muted)
+}
+.overview { background:#e7eee6; border-top:3px solid var(--forest); padding:5px 24px }
+.overview a { display:grid; grid-template-columns:125px 1fr 20px; align-items:baseline; gap:12px; padding:14px 0; color:var(--ink); text-decoration:none }
+.overview a+a { border-top:1px solid #cdd9cd }
+.overview a:hover span { text-decoration:underline;text-underline-offset:4px }
+.overview strong,.chapter h2 svg { color:var(--tone); font-size:15px }
+.overview a>svg { align-self:center; color:var(--forest) }
+.appreciation { --tone:#266445 }
+.changes { --tone:#874e12 }
+.requests { --tone:#234b40 }
+.care { --tone:#993737 }
+.section-search { margin:26px 0 8px; flex-wrap:wrap }
+.section-search label { background:white; padding:0 12px; border:1px solid #abbab2; border-radius:6px; flex:1 1 300px; color:var(--muted); min-width:0 }
+.section-search input { margin:0; border:0; min-width:0; padding:10px 0; font-size:16px }
+.section-search p { margin-left:auto }
+.section-search small { flex-basis:100% }
+.briefing { padding:0; background:none; border:0 }
+.chapter { background:white; padding:0 24px; margin:26px 0; border:1px solid var(--rule); border-radius:8px; scroll-margin-top:20px }
+.chapter h2,.panel-heading h3 { font:normal 26px/1.2 var(--serif); color:var(--forest); padding:20px 0; letter-spacing:-.5px }
+.chapter>p { padding-bottom:20px }
+.chapter h2 svg { flex-shrink:0 }
+.finding { margin:0; border-color:var(--rule); padding:17px 0 }
+.finding-head { display:grid; grid-template-columns:1fr 1.3fr auto; gap:28px; align-items:center }
+.finding h3 { font-size:16px; font-weight:600 }
+.finding small { color:var(--tone);font-weight:600 }
+.finding-head p { margin:0; color:var(--muted) }
+.finding .contrast { font-size:14px; margin-top:10px }
+.review-body,.sentiment-summary,.moderation-note { background:#f4f6f2 }
+.review-body form { border-top:1px solid var(--rule); padding-top:18px }
+.review-body button[type=submit],.review-body form button:not([type]) { background:var(--forest);color:white }
+.setup,.empty-state,.age-card { background:white; border:1px solid var(--rule); border-radius:8px; padding:28px }
+.setup { margin-bottom:22px }
+.setup p { margin:0 0 12px }
+.source-strip { margin:16px 0 0; border:0; border-radius:0; border-top:1px solid var(--rule); padding:20px 0 0 }
+.source-icon { background:#e7eee6; color:var(--forest); flex-shrink:0 }
+.source-left strong { font-size:16px }
+.empty-state { background:none; min-height:0; border:0 }
+.empty-state h2 { font-size:26px; letter-spacing:-.4px }
+.empty-state>p,.age-card a,.comment-text,.comment-explanation,.summary-heading strong,.summary-explanation,.summary-feedback,.feedback-box p {font-size:15px;color:var(--muted)}
+.age-gate { background:var(--paper) }
+.age-card { width:min(490px,100%); box-shadow:0 12px 48px #234b4012; padding:36px; border-top:5px solid var(--forest) }
+.age-card h2 { font-size:35px }
+.age-card p { font-size:16px }
+.age-card a { text-decoration:underline;color:var(--forest) }
+.error-banner { font-size:15px;color:#8c3328;flex-wrap:wrap }
+.modal { max-height:90dvh;overflow:auto }
+.tag { font-size:12px }
+.comments-panel .comments-heading h3 {padding:5px 0}
+@media(max-width:1050px) {
+  .mast-inner { flex-wrap:wrap; padding:12px 24px 0; gap:8px }
+  .masthead nav { order:3; width:100%; justify-content:space-between }
+  .masthead .nav-item { padding:12px 8px }
+  .page-wrap {padding:28px 24px}
+  .finding-head {gap:16px}
+}
+@media(max-width:760px) {
+  .mast-inner {padding:12px 16px 0}
+  .masthead nav {display:grid;grid-template-columns:1fr 1fr; gap:2px}
+  .masthead .nav-item {font-size:13px;justify-content:flex-start;gap:5px;padding:8px 4px}
+  .wordmark {font-size:21px;gap:5px}
+  .masthead .primary-button {padding:9px;font-size:13px}
+  .hero-row {align-items:start;gap:12px;margin-bottom:16px}
+  .page-wrap {padding:18px 16px}
+  .hero-row h1 {font-size:29px}
+  .hero-row .settings {padding:8px 11px}
+  .overview a {padding:10px 0;font-size:15px}
+  .overview,.chapter {padding:0 16px}
+  .overview a {grid-template-columns:1fr auto;gap:5px}
+  .overview span {grid-column:1/-1}
+  .overview a>svg {grid-area:1/2}
+  .section-search p {margin:0;width:100%;font-size:13px}
+  .finding-head {display:flex;align-items:flex-start;gap:10px}
+  .chapter h2 {font-size:23px}
+  .setup,.age-card {padding:18px}
+  .source-actions {flex-wrap:wrap;justify-content:flex-start}
+  .footer {gap:8px}
+}
+@media(max-width:365px) {
+  .masthead .nav-item svg,.masthead .primary-button svg {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
