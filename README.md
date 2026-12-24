@@ -10,9 +10,9 @@ This repository is the new work being built for ForgeHacks December 2026. The pr
 
 ## What works in this MVP
 
-The dashboard starts with local English rules and a protected, single-batch briefing. Choose **Prepare briefing** to try the synthetic sample. Open **Review evidence** on a finding, reveal an original if useful, and record a decision. **My follow-up** lists those decisions. To mark work addressed, enter what you did and confirm. This records your action only. The audience outcome remains unknown.
+The dashboard starts with local English rules and a protected, single-batch briefing. Choose **Analyse comments** to try the synthetic sample. Open **Review evidence** on a finding, reveal an original if useful, and record a decision. **My follow-up** lists those decisions. To mark work addressed, enter what you did and confirm. This records your action only. The audience outcome remains unknown.
 
-The briefing groups specific wording and category cues. Counts are comments in the submitted sample. One comment can support multiple findings. A heading such as “Other content requests” is a list, not a claim that everyone asked for the same thing. No history is saved. A reload, replacement import or successful reanalysis clears decisions. Draft edits disappear when their view closes.
+The briefing groups specific wording and category cues. Counts are comments in the submitted sample. One comment can support multiple findings. Topic matches can reflect different needs. Compare the evidence before planning a tutorial. No history is saved. A reload, replacement import or successful reanalysis clears decisions. Draft edits disappear when their view closes.
 
 - React dashboard with audience metrics, insights, content opportunities, comment explorer, and review queue.
 - Comment analysis API using Google’s current Gemini Interactions API with structured JSON output.
@@ -23,6 +23,12 @@ The briefing groups specific wording and category cues. Counts are comments in t
 - Toxicity handling that distinguishes harmful attacks from negative or constructive criticism.
 - Extraction of useful feedback from abusive comments, with a respectful rewrite suggestion.
 - Editable reply drafts for supported comments and manual audience updates on addressed findings. Copying does not publish.
+
+## Reading the report
+
+Feedback opens with links to supported observations about appreciation, improvements, possible replies or follow-ups and community care. Improvements is a filter within Feedback. Questions & requests separates direct requests from questions that may need a reply. Community care keeps interpretation separate from possible harm. My follow-up shows recorded actions. Reopen Analysis options to run another batch.
+
+The report uses validated evidence and English wording cues. Explicit praise for explanations, examples and sound can produce specific observations. General thanks stay general. The overview highlights selected findings and the detailed sections retain other viewpoints. A possible tutorial is a suggestion based on this batch. The app cannot tell whether someone already replied.
 
 ## Product principles
 
@@ -42,6 +48,8 @@ The briefing groups specific wording and category cues. Counts are comments in t
 - A YouTube Data API key for importing public video comments (optional; pasted/sample comments work without it)
 
 ## Run locally
+
+For a founder or independent creator session, use the [private walkthrough guide](docs/CREATOR_WALKTHROUGH.md). It starts at the ordinary app entry with provider credentials disabled and uses the synthetic sample. Keep participant notes outside version control.
 
 ### 1. Backend
 

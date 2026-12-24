@@ -126,3 +126,29 @@ Add a dated entry for each meaningful feature, test, integration, deployment and
 ## 22 December 2026 — Reliability handover
 
 - Updated README, architecture, product specification and handover with API consent, evidence and reading rules, session loss, browser results, provisional evaluation and deployment gaps. Documentation-only review with git diff --check.
+
+## 23 December 2026 — Founder walkthrough preparation
+
+- Clarified external processing beside the one-use Gemini checkbox and linked the explanation for assistive technology. Chrome checks cover the disclosure and withdrawing consent on desktop and mobile.
+- Added a facilitator guide, independent creator invitation draft, private blank session record and ignored notes folder. No participant observations collected or messages sent.
+- Local backend .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short passed 96 with three existing warnings. Frontend npm.cmd test passed 20, npm.cmd run build passed and npm.cmd run test:e2e -- --reporter=list passed 14. These are local runs. No dedicated lint or type-check scripts.
+- Production preview root returned HTTP 200. API health returned contract 2. With provider credentials disabled the synthetic sample returned 12 submitted, 11 classified and one unresolved. The browser suite tests the workspace fixture separately from the entry screen. Human entry, comprehension and actual reuse remain unverified.
+
+## 23 December 2026 — Local walkthrough connection
+
+- Reproduced a missing CORS header for localhost when the configured preview origin was 127.0.0.1. Both standard HTTP aliases on port 5173 now work with either local setting. Custom origins stay exact.
+- Backend .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short passed 97 with three warnings. Restarted the credential-disabled backend. Invoke-WebRequest GET health, OPTIONS preflight and POST analysis each returned 200 with the expected origin for both aliases. Local sample returned 11 classified and one unresolved out of 12. The reporting browser tab was not inspected.
+
+## 23 December 2026 — Feedback report design review
+
+- Public reference review covered Siftsy, Respondology, YouTube Help, Linear, Notion, Stripe and Figma. FeedPulse had no readable content and Studio was inaccessible. Used contextual actions, linked evidence and concise report rows. No account access or creator study.
+- Four destinations with Improvements inside Feedback. Linked highlights use verified groups. Added English appreciation cues, explicit general praise fallback, conflicting audio recommendations and separate tutorial, resource and reply suggestions. No new storage, provider or API fields.
+- Backend .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short passed 99 with three dependency warnings. Frontend npm.cmd test passed 22 and npm.cmd run build passed. npm.cmd run test:e2e -- --reporter=list --timeout=15000 passed 28 Chrome checks at 375×812, 768×1024, 1100×768 and 1366×850. Inspected desktop and mobile screenshots and refined spacing, copy and repeated notices. No dedicated lint or type-check scripts.
+- Browser tests use a synthetic workspace fixture, real local backend and mocked external failure. Access screen checked separately. Live providers, other engines, physical devices and user comprehension remain unverified. Awaiting review before push.
+
+## 23 December 2026 — Presentation verification
+
+- Clarified the opening promise, removed a duplicate import warning and showed both counts for opposing audio reports. Added checks for loading, navigation, decisions, empty search, console errors and page exceptions.
+- Backend .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short passed 99 with three warnings. Frontend npm.cmd test passed 23. npm.cmd run build passed with VITE_API_URL set to http://127.0.0.1:8000.
+- Port 8765 was occupied on the first browser attempt. With COMMENTIQ_TEST_PORT=8876, npm.cmd run test:e2e -- --reporter=list --timeout=15000 passed 32 in 31.2 seconds. Inspected Chrome screenshots for all four sizes. No unexpected console errors or uncaught exceptions. The mocked Gemini 503 is expected. Access confirmation remains a separate manual step.
+- Local preview and bundle returned 200. Both local origins passed health, CORS preflight and local sample analysis. External origin received no permission. The synthetic batch had 11 classified, one unresolved and two flagged out of 12. Provider keys disabled. No commit or push.
